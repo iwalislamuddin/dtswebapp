@@ -137,6 +137,7 @@ Disesuaikan dari kode di atas (bukan disalin ke `index.html`), karena aplikasi i
 | Dipasang sekali sebelum render pertama (agar pembungkus `history` aktif sebelum router `src/app/router.ts`) | `src/main.tsx` |
 | ID & host | `src/app/appInfo.ts` → `PIXEL_ID`, `PIXEL_HOST = 'tools.edifisia.com'`; hanya `import.meta.env.PROD` |
 | `Lead` (`trackLead()`) | Tombol **Beli Premium** → `edifisia.com/harga?utm_source=civil-tools&utm_medium=app` (`pricingUrl`, `src/app/auth/config.ts`): di tab Detail terkunci untuk akun Free / Premium berakhir (`src/ui/ReportView.tsx`) dan di menu akun bila Premium tidak aktif (`src/ui/MenuBar.tsx`) |
+| `ToolCalculate` (`trackToolCalculate(id)`, custom `{ tool, app }`) + GA4 `tool_calculate` | Pengguna pertama kali mengubah input sebuah tool, sekali per tool per buka halaman (`setInput` di `src/app/tool-state.ts`; reset & file pekerjaan tidak dihitung). Target optimasi iklan Meta (Custom Conversion) |
 | Uji | `src/app/pixel.test.ts` |
 
 - `APP` = `civil-tools`. Parameter event hanya `{ app }` / `{ content_name: 'premium', app }` — tanpa email, id akun, atau

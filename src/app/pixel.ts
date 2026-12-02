@@ -5,7 +5,8 @@ import { PIXEL_HOST, PIXEL_ID } from './appInfo'
 // - Pixel baru dimuat setelah URL bersih (query hanya utm_*, fbclid, next; hash tanpa `=`), menunggu maks. 10 detik;
 // - autoConfig mati, tanpa advanced matching / data akun / isi pekerjaan di parameter event;
 // - PageView setiap pindah rute SPA (pushState/replaceState/popstate), AppOpen sekali per sesi peramban,
-//   Lead saat pengguna menekan "Beli Premium" (trackLead).
+//   Lead saat pengguna menekan "Beli Premium" (trackLead), ToolCalculate {tool, app} saat pengguna pertama kali
+//   mengubah input sebuah tool (trackToolCalculate; sekali per tool per buka halaman, target optimasi iklan).
 // Tidak ada CSP di aplikasi ini; service worker (Workbox) tidak punya runtime caching sehingga permintaan ke
 // connect.facebook.net / www.facebook.com selalu lewat jaringan.
 
@@ -100,6 +101,19 @@ export function setupPixel(env: PixelEnv, opts: { enabled: boolean }): boolean {
 /** Lead: pengguna menekan "Beli Premium" (sebelum ke halaman harga). Tanpa Pixel tidak melakukan apa-apa. */
 export function trackLead() {
   fbq?.('track', 'Lead', { content_name: 'premium', app: APP })
+}
+
+const calculated = new Set<string>()
+
+/**
+ * ToolCalculate (custom): pengguna pertama kali mengubah input tool `tool` (hasil dihitung otomatis). Sekali per tool
+ * per buka halaman, sama dengan ToolCalculate di edifisia.com/coba. Untuk optimasi iklan, buat Custom Conversion
+ * dari event ini di Events Manager. Tanpa Pixel (atau sebelum Pixel siap) tidak melakukan apa-apa.
+ */
+export function trackToolCalculate(tool: string) {
+  if (!fbq || calculated.has(tool)) return
+  calculated.add(tool)
+  fbq('trackCustom', 'ToolCalculate', { tool, app: APP })
 }
 
 /** Snippet resmi Meta (fbevents.js), ditulis ulang tanpa variabel global selain fbq/_fbq yang dibutuhkannya. */

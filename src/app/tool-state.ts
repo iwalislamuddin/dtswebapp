@@ -1,7 +1,9 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from 'react'
 import { create } from 'zustand'
 import type { Report } from '../report/model'
+import { trackEvent } from './analytics'
 import { conform } from './edft'
+import { trackToolCalculate } from './pixel'
 import { useUi } from './ui-state'
 
 // Kontrak UI tool (src/tools/README.md): input satu tool = objek JSON murni yang dikelola di sini.
@@ -36,6 +38,16 @@ const useInputs = create<ToolInputs>()((set) => ({
   pending: null,
 }))
 
+const calcSent = new Set<string>()
+
+/** Pengguna pertama kali mengubah input tool (sekali per tool per buka halaman): Meta ToolCalculate + GA4 tool_calculate. */
+function trackFirstCalc(toolId: string) {
+  trackToolCalculate(toolId)
+  if (calcSent.has(toolId)) return
+  calcSent.add(toolId)
+  trackEvent('tool_calculate', { tool: toolId })
+}
+
 /** Versi & input bawaan per tool, dicatat useToolInput (tidak reaktif). */
 const schemas = new Map<string, { version: number; defaults: object }>()
 
@@ -59,7 +71,8 @@ export function useToolInput<I extends object>(toolId: string, defaults: I, vers
   const stored = useInputs((s) => s.inputs[toolId]) as I | undefined
   const input = useMemo(() => stored ?? restore(toolId, defaults, version), [stored, toolId, defaults, version])
 
-  const setInput = useCallback(
+  // apply = tulis input (tanpa event); setInput = perubahan oleh pengguna -> event hitung pertama (iklan/analitik).
+  const apply = useCallback(
     (patch: Partial<I> | ((prev: I) => I)) => {
       const prev = (useInputs.getState().inputs[toolId] as I | undefined) ?? restore(toolId, defaults, version)
       const next = typeof patch === 'function' ? patch(prev) : { ...prev, ...patch }
@@ -72,7 +85,14 @@ export function useToolInput<I extends object>(toolId: string, defaults: I, vers
     },
     [toolId, defaults, version],
   )
-  const reset = useCallback(() => setInput(() => defaults), [setInput, defaults])
+  const setInput = useCallback(
+    (patch: Partial<I> | ((prev: I) => I)) => {
+      apply(patch)
+      trackFirstCalc(toolId)
+    },
+    [apply, toolId],
+  )
+  const reset = useCallback(() => apply(() => defaults), [apply, defaults])
 
   useEffect(() => {
     useInputs.setState({ active: toolId })
@@ -87,9 +107,9 @@ export function useToolInput<I extends object>(toolId: string, defaults: I, vers
     if (!pending) return
     useInputs.setState({ pending: null })
     if (pending.version !== version) return pending.done('version', version)
-    setInput(() => conform(defaults, pending.input))
+    apply(() => conform(defaults, pending.input))
     pending.done('ok', version)
-  }, [pending, version, defaults, setInput])
+  }, [pending, version, defaults, apply])
 
   return [input, setInput, reset] as const
 }

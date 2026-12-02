@@ -139,4 +139,18 @@ describe('setupPixel', () => {
     px.trackLead()
     expect(t.calls.at(-1)).toEqual(['track', 'Lead', { content_name: 'premium', app: 'civil-tools' }])
   })
+
+  it('ToolCalculate sekali per tool, hanya bila Pixel aktif', () => {
+    px.trackToolCalculate('seismic-load') // belum aktif → diam
+    const t = makeEnv('/seismic-load')
+    px.setupPixel(t.env, { enabled: true })
+    px.trackToolCalculate('seismic-load')
+    px.trackToolCalculate('seismic-load')
+    px.trackToolCalculate('bolt-connection')
+    const calc = t.calls.filter((c) => c[1] === 'ToolCalculate')
+    expect(calc).toEqual([
+      ['trackCustom', 'ToolCalculate', { tool: 'seismic-load', app: 'civil-tools' }],
+      ['trackCustom', 'ToolCalculate', { tool: 'bolt-connection', app: 'civil-tools' }],
+    ])
+  })
 })

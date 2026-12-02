@@ -23,6 +23,12 @@ function init(): Gtag | null {
   return w.gtag
 }
 
+/** Event GA4 bebas (mis. tool_calculate). Hanya di domain produksi. */
+export function trackEvent(name: string, params: Record<string, unknown> = {}) {
+  if (gtag === undefined) gtag = init()
+  gtag?.('event', name, params)
+}
+
 export function trackPageView(title: string) {
   if (gtag === undefined) gtag = init()
   gtag?.('event', 'page_view', { page_title: title, page_location: location.href, page_path: location.pathname })
