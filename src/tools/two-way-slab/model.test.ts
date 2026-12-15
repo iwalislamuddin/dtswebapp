@@ -12,7 +12,7 @@ function fromGolden(name: string): SlabInput {
   const a = byName(name).args[0] as Record<string, string | number>
   const out = {} as Record<string, string>
   for (const [k, v] of Object.entries(a)) out[k] = String(v)
-  return out as unknown as SlabInput
+  return { ...SLAB_DEFAULTS, ...out } as unknown as SlabInput
 }
 
 describe('pelat dua arah — input UI', () => {
@@ -48,5 +48,52 @@ describe('pelat dua arah — laporan', () => {
     const steps = rep.sections.flatMap((s) => s.blocks).flatMap((b) => (b.k === 'calc' ? b.steps : []))
     expect(steps.find((s) => s.lhs === 'δ_{x}')!.value).toBe(r.dX!.toFixed(2))
     expect(steps.find((s) => s.lhs === 'w_{u}')!.value).toBe(r.wu!.toFixed(2))
+  })
+})
+
+describe('pelat dua arah — lendutan jangka panjang (24.2.4)', () => {
+  it('ρ′ = 0 (kasus terburuk) → λΔ = ξ; komponen lendutan konsisten', () => {
+    const r = computeSlab(SLAB_DEFAULTS)!
+    expect(r.rhoP).toBe(0)
+    expect(r.lambda).toBe(2)
+    expect(r.defTot!.d).toBeCloseTo(r.dMax!, 12)
+    expect(r.dL).toBeCloseTo(r.defTot!.d - r.defD!.d, 12)
+    expect(r.dLT).toBeCloseTo(2 * r.defSus!.d, 12)
+    expect(r.dAfter).toBeCloseTo(r.dLT! + r.defTot!.d - r.defSus!.d, 12)
+    expect(r.limAfter).toBeCloseTo(4000 / 480, 9)
+    expect(r.limL).toBeCloseTo(4000 / 360, 9)
+    // pelat utuh (tak retak) → lendutan linear terhadap beban
+    expect(r.defTot!.ieX.cracked).toBe(false)
+    expect(r.defSus!.d / r.defD!.d).toBeCloseTo((r.qD! + 0.25 * r.qL!) / r.qD!, 9)
+  })
+
+  it('ξ, beban hidup tetap & batas mengikuti input', () => {
+    const a = computeSlab({ ...SLAB_DEFAULTS, xi: '1', sustL: '0', lim: 'l240' })!
+    expect(a.lambda).toBe(1)
+    expect(a.defSus!.d).toBeCloseTo(a.defD!.d, 12)
+    expect(a.limAfter).toBeCloseTo(4000 / 240, 9)
+    const b = computeSlab({ ...SLAB_DEFAULTS, sustL: '100' })!
+    expect(b.defSus!.d).toBeCloseTo(b.defTot!.d, 12)
+    expect(b.dAfter).toBeCloseTo(2 * b.defTot!.d, 12)
+    expect(validate({ ...SLAB_DEFAULTS, sustL: '120' })).toEqual({ sustL: 'Antara 0 dan 100' })
+  })
+
+  it('pelat retak: I_e tiap taraf beban dihitung pada momennya sendiri', () => {
+    const r = computeSlab({ ...SLAB_DEFAULTS, Lx: '6', Ly: '7', h: '120', condX: 'ss', condY: 'ss', qLL: '5' })!
+    expect(r.defTot!.ieX.cracked).toBe(true)
+    expect(r.defTot!.ieX.Ie).toBeLessThan(r.defD!.ieX.Ie)
+    expect(r.dL).toBeGreaterThan(0)
+    const rep = buildSlabReport({ ...SLAB_DEFAULTS, Lx: '6', Ly: '7', h: '120', condX: 'ss', condY: 'ss', qLL: '5' })!
+    const lt = rep.sections.find((s) => s.title.startsWith('Lendutan jangka panjang'))!
+    const steps = lt.blocks.flatMap((b) => (b.k === 'calc' ? b.steps : []))
+    expect(steps.find((s) => s.lhs === 'δ_{sesudah}')!.value).toBe(r.dAfter!.toFixed(2))
+  })
+
+  it('laporan menjelaskan dasar koefisien k_x / k_y', () => {
+    const rep = buildSlabReport(SLAB_DEFAULTS)!
+    const sec = rep.sections.find((s) => s.title === 'Pembagian beban jalur silang')!
+    const kt = sec.blocks.find((b) => b.k === 'table')
+    expect(kt?.k === 'table' && kt.rows.map((r) => r[2])).toEqual(['5/384', '1/192 = 2/384', '1/384'])
+    expect(sec.blocks.some((b) => b.k === 'figure')).toBe(true)
   })
 })

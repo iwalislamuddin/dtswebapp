@@ -12,6 +12,20 @@ export const COND_OPTIONS: { value: EdgeCondition; label: string }[] = [
 ]
 export const SLAB_BARS = [8, 10, 13, 16]
 
+/** Batas lendutan sesudah pemasangan elemen non-struktural (Tabel 24.2.2). */
+export const SLAB_LIMITS = [
+  { value: 'l480', label: 'L/480 — elemen non-struktural mudah rusak' },
+  { value: 'l240', label: 'L/240 — elemen non-struktural tak terpengaruh' },
+] as const
+
+/** Faktor waktu ξ (Ps. 24.2.4.1.3). */
+export const SLAB_XI = [
+  { value: '2', label: '≥ 5 tahun (ξ = 2,0)' },
+  { value: '1.4', label: '12 bulan (ξ = 1,4)' },
+  { value: '1.2', label: '6 bulan (ξ = 1,2)' },
+  { value: '1', label: '3 bulan (ξ = 1,0)' },
+] as const
+
 export interface SlabInput {
   /** m */
   Lx: string
@@ -27,11 +41,16 @@ export interface SlabInput {
   fy: string
   cc: string
   db: string
+  /** Lendutan jangka panjang: ξ, beban hidup tetap (%), batas sesudah pemasangan non-struktural. */
+  xi: string
+  sustL: string
+  lim: 'l480' | 'l240'
 }
 
 /** Input bawaan = kasus golden "default jepit-jepit" (4 × 5 m, h 140). */
 export const SLAB_DEFAULTS: SlabInput = {
   Lx: '4', Ly: '5', h: '140', condX: 'ff', condY: 'ff', qDL: '1.2', qLL: '2.5', fc: '25', fy: '420', cc: '20', db: '10',
+  xi: '2', sustL: '25', lim: 'l480',
 }
 
 export function validate(i: SlabInput): FieldErrors {
@@ -45,6 +64,7 @@ export function validate(i: SlabInput): FieldErrors {
   need('fc', pos)
   need('fy', pos)
   need('cc', nonneg)
+  need('sustL', (s) => (s < 0 || s > 100 ? 'Antara 0 dan 100' : null))
   return e
 }
 
@@ -52,7 +72,7 @@ export function validate(i: SlabInput): FieldErrors {
 export function toCalcInput(i: SlabInput): TwoWaySlabInput {
   return {
     Lx: num(i.Lx), Ly: num(i.Ly), h: num(i.h), condX: i.condX, condY: i.condY, qDL: num(i.qDL), qLL: num(i.qLL), fc: num(i.fc), fy: num(i.fy),
-    cc: num(i.cc), db: Number(i.db),
+    cc: num(i.cc), db: Number(i.db), xi: Number(i.xi), sustL: num(i.sustL) / 100, limDiv: i.lim === 'l240' ? 240 : 480,
   }
 }
 

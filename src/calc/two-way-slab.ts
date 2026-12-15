@@ -4,6 +4,8 @@
 //   Pembagian beban dari kompatibilitas lendutan pusat: wx = w·Sy/(Sx+Sy), S = k·L⁴ (k: SS 5/384, FF 1/384, FP 1/192).
 //   Momen jalur: SS wL²/8; FF +wL²/24, −wL²/12; FP +9wL²/128, −wL²/8. Desain pakai wu (maks 1,4D; 1,2D+1,6L).
 //   Jalur tepi memakai M/3 (ACI 314R-16 Ps. 7.9.2). Lendutan dengan Ie Branson (Ps. 24.2.3.5), Ec = 4700√f'c.
+//   Lendutan jangka panjang (Ps. 24.2.4): λΔ = ξ/(1 + 50ρ′) dengan ρ′ = 0 di lapangan (kasus terburuk yang masih sah:
+//   desain lentur tidak memerlukan tulangan atas di lapangan) → λΔ = ξ. Batas Tabel 24.2.2 terhadap L_x.
 // Ly/Lx ≤ 2; pendekatan (puntir pelat diabaikan).
 
 import { effectiveInertia, stripDesign, type EffectiveInertia, type StripDesign } from './shared/concrete'
@@ -30,6 +32,24 @@ export interface TwoWaySlabInput {
   fy: NumLike
   cc: NumLike
   db: NumLike
+  /** Faktor waktu ξ beban tetap (Ps. 24.2.4.1.3), bawaan 2,0 (≥ 5 tahun). */
+  xi?: NumLike
+  /** Fraksi beban hidup yang bekerja tetap (0–1), bawaan 0,25. */
+  sustL?: NumLike
+  /** Pembagi batas lendutan sesudah pemasangan elemen non-struktural (480 atau 240), bawaan 480. */
+  limDiv?: NumLike
+}
+
+/** Lendutan seketika pusat pelat pada satu taraf beban layan. */
+export interface DeflLevel {
+  /** Beban layan (kN/m²). */
+  w: number
+  ieX: EffectiveInertia
+  ieY: EffectiveInertia
+  dX: number
+  dY: number
+  /** max(dX, dY) (mm). */
+  d: number
 }
 
 export interface StripMoments {
@@ -88,6 +108,30 @@ export interface TwoWaySlabResult {
   dGovArah?: string
   limit240?: number
   limit360?: number
+  /** Jangka panjang (Ps. 24.2.4). */
+  xi?: number
+  sustL?: number
+  rhoP?: number
+  lambda?: number
+  limDiv?: number
+  /** Taraf beban D, D + ψL (tetap), D + L. */
+  defD?: DeflLevel
+  defSus?: DeflLevel
+  defTot?: DeflLevel
+  /** δL = δ(D+L) − δD (mm). */
+  dL?: number
+  /** Lendutan jangka panjang tambahan λΔ·δtetap (mm). */
+  dLT?: number
+  /** Beban hidup tidak tetap δ(D+L) − δtetap (mm). */
+  dLns?: number
+  /** Sesudah pemasangan non-struktural = λΔ·δtetap + δ(D+L) − δtetap (mm). */
+  dAfter?: number
+  /** Total akhir = δ(D+L) + λΔ·δtetap (mm). */
+  dFinal?: number
+  limL?: number
+  limAfter?: number
+  okL?: boolean
+  okAfter?: boolean
 }
 
 /** Momen jalur per meter menurut kondisi ujung. */
@@ -149,6 +193,32 @@ export function computeTwoWaySlab(v: TwoWaySlabInput): TwoWaySlabResult {
   Object.assign(r, {
     Ec, ieX, ieY, dX, dY, dMax: Math.max(dX, dY), dGovArah: dX >= dY ? 'x (pendek)' : 'y (panjang)',
     limit240: (Lx * 1000) / 240, limit360: (Lx * 1000) / 360, valid: true,
+  })
+
+  // Jangka panjang: tiap taraf beban memakai Ie pada momen layannya sendiri (δL = δD+L − δD, ACI 435R).
+  const xi = v.xi === undefined ? 2 : num(v.xi)
+  const sustL = v.sustL === undefined ? 0.25 : num(v.sustL)
+  const limDiv = v.limDiv === undefined ? 480 : num(v.limDiv)
+  if (!(xi >= 0) || !(sustL >= 0 && sustL <= 1) || !(limDiv > 0)) { r.warn.push('Parameter lendutan jangka panjang tidak valid.'); return r }
+  const level = (w: number): DeflLevel => {
+    const wx = (w * Sy) / (Sx + Sy), wy = (w * Sx) / (Sx + Sy)
+    const iX = effectiveInertia(stripMoments(condX, wx, Lx).Mpos, asXpos.AsProv, dx, fc, h)
+    const iY = effectiveInertia(stripMoments(condY, wy, Ly).Mpos, asYpos.AsProv, dy, fc, h)
+    const a = (kx * wx * Math.pow(Lx * 1000, 4)) / (Ec * iX.Ie)
+    const b = (ky * wy * Math.pow(Ly * 1000, 4)) / (Ec * iY.Ie)
+    return { w, ieX: iX, ieY: iY, dX: a, dY: b, d: Math.max(a, b) }
+  }
+  const rhoP = 0
+  const lambda = xi / (1 + 50 * rhoP)
+  const defD = level(qD), defSus = level(qD + sustL * qL), defTot = level(wSvc)
+  const dL = defTot.d - defD.d
+  const dLT = lambda * defSus.d
+  const dLns = defTot.d - defSus.d
+  const dAfter = dLT + dLns
+  const limL = (Lx * 1000) / 360, limAfter = (Lx * 1000) / limDiv
+  Object.assign(r, {
+    xi, sustL, rhoP, lambda, limDiv, defD, defSus, defTot, dL, dLT, dLns, dAfter, dFinal: defTot.d + dLT,
+    limL, limAfter, okL: dL <= limL, okAfter: dAfter <= limAfter,
   })
   return r
 }

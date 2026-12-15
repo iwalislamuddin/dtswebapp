@@ -6,7 +6,7 @@ import { CapacityBars, type CapacityBar } from '../../ui/bars'
 import { Card, NumField, Panel, ResetButton, SelectField, Sized, StatTiles, SubTabs, ToolLayout } from '../../ui/kit'
 import { DetailTab } from '../../ui/ReportView'
 import type { ToolUIProps } from '../registry'
-import { COND_OPTIONS, computeSlab, rejectReason, SLAB_BARS, SLAB_DEFAULTS, validate, type SlabInput } from './model'
+import { COND_OPTIONS, computeSlab, rejectReason, SLAB_BARS, SLAB_DEFAULTS, SLAB_LIMITS, SLAB_XI, validate, type SlabInput } from './model'
 import { slabReport } from './report'
 
 const ID = 'two-way-slab'
@@ -80,6 +80,11 @@ function Inputs({
         <NumField label="Selimut bersih" unit="mm" value={input.cc} error={errors.cc} onChange={(cc) => setInput({ cc })} />
         <SelectField label="Ø tulangan" value={input.db} options={SLAB_BARS.map((d) => ({ value: String(d), label: `D${d}` }))} onChange={(db) => setInput({ db })} />
       </Card>
+      <Card n={4} title="Lendutan jangka panjang">
+        <SelectField label="Durasi beban tetap (ξ)" value={input.xi} options={SLAB_XI.map((o) => ({ value: o.value, label: o.label }))} onChange={(xi) => setInput({ xi })} />
+        <NumField presets={[0, 25, 50, 100]} label="Beban hidup tetap" unit="%" value={input.sustL} error={errors.sustL} hint="Porsi beban hidup yang bekerja lama (gudang/arsip lebih besar)." onChange={(sustL) => setInput({ sustL })} />
+        <SelectField label="Batas sesudah pemasangan non-struktural" value={input.lim} options={SLAB_LIMITS.map((o) => ({ value: o.value, label: o.label }))} onChange={(lim) => setInput({ lim })} />
+      </Card>
     </>
   )
 }
@@ -143,10 +148,10 @@ function chart(r: TwoWaySlabResult, tab: Tab): { bars: CapacityBar[]; note: stri
       ],
     }
   return {
-    note: 'mm · batang = batas izin, garis = δ maks',
+    note: 'mm · batang = batas izin, garis = lendutan',
     bars: [
-      { label: 'Lx/240', cap: r.limit240!, dem: r.dMax!, color: 'var(--dg-v)' },
-      { label: 'Lx/360', cap: r.limit360!, dem: r.dMax!, color: 'var(--dg-v)', aux: true },
+      { label: 'δL ≤ Lx/360', cap: r.limL!, dem: r.dL!, color: 'var(--dg-v)' },
+      { label: `δ sesudah ≤ Lx/${r.limDiv}`, cap: r.limAfter!, dem: r.dAfter!, color: 'var(--dg-v)' },
     ],
   }
 }
@@ -170,11 +175,11 @@ function Results({ r, stale, reject }: { r: TwoWaySlabResult | null; stale: bool
                 { label: 'Tulangan arah y', value: `D${r.db}-${r.asYpos!.s}`, sub: r.mY!.Mneg > 0 ? `tumpuan D${r.db}-${r.asYneg!.s}` : 'lapangan' },
                 { label: 'Porsi beban arah pendek', value: fx(r.shareX, 0), unit: '%', sub: `wux ${fx(r.wux, 2)} kN/m²` },
                 {
-                  label: 'Lendutan δ maks',
-                  value: fx(r.dMax, 1),
+                  label: 'Lendutan jangka panjang',
+                  value: fx(r.dAfter, 1),
                   unit: 'mm',
-                  sub: `Lx/${fx((r.Lx! * 1000) / r.dMax!, 0)} · ${r.dMax! <= r.limit240! ? '≤ L/240' : '> L/240'}`,
-                  tone: r.dMax! <= r.limit240! ? 'ok' : 'bad',
+                  sub: `${r.dAfter! <= r.limAfter! ? '≤' : '>'} Lx/${r.limDiv} · δL ${fx(r.dL, 1)} mm ${r.okL ? '≤' : '>'} Lx/360`,
+                  tone: r.okAfter && r.okL ? 'ok' : 'bad',
                 },
               ]}
             />

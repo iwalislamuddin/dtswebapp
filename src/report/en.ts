@@ -26,7 +26,7 @@ const subscripts: Record<string, string> = {
   horizontal: 'hor', vertikal: 'vert', rata: 'avg', 'rata-rata': 'avg', pusat: 'centre', sudut: 'corner',
   kaku: 'rigid', sayap: 'flange', leleh: 'yield', fraktur: 'rupture', dinding: 'wall', zona: 'zone',
   desain: 'design', tambahan: 'add', pelat: 'plate', garis: 'line', ujung: 'end', global: 'global',
-  tetap: 'sus', dek: 'deck', atap: 'roof', slab: 'slab', kaki: 'leg', jebol: 'cb', kombinasi: 'comb',
+  tetap: 'sus', sesudah: 'after', dek: 'deck', atap: 'roof', slab: 'slab', kaki: 'leg', jebol: 'cb', kombinasi: 'comb',
   konstruksi: 'const', injakan: 'tread', aktual: 'act', anak: 'step', 'anak tangga': 'step', bagi: 'dist',
   bruto: 'gross', ulir: 'thr', puncak: 'apex', jepit: 'fix', teori: 'theory', tiang: 'pile', bersih: 'clear',
   kolom: 'col', balok: 'beam', tanah: 'soil', 'daya dukung': 'brg', kontak: 'contact', bebas: 'free',

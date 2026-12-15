@@ -157,7 +157,7 @@ export const TOOLS: ToolEntry[] = [
     ported: true,
     seo: {
       title: "Pelat Dua Arah — Penulangan & Lendutan Momen Inersia Efektif (SNI 2847:2019)",
-      desc: "Desain pelat beton dua arah tertumpu 4 sisi metode jalur silang (Grashof–Marcus) dengan kondisi penjepitan per arah: pembagian beban, momen lapangan-tumpuan, penulangan dua arah (spasi kelipatan 25 mm), dan lendutan maksimum dengan momen inersia efektif (retak) Branson SNI 2847:2019 Ps. 24.2.3.5.",
+      desc: "Desain pelat beton dua arah tertumpu 4 sisi metode jalur silang (Grashof–Marcus) dengan kondisi penjepitan per arah: pembagian beban, momen lapangan-tumpuan, penulangan dua arah (spasi kelipatan 25 mm), lendutan seketika dengan momen inersia efektif (retak) Branson SNI 2847:2019 Ps. 24.2.3.5, dan lendutan jangka panjang λΔ (Ps. 24.2.4) terhadap batas Tabel 24.2.2.",
     },
   },
   {
