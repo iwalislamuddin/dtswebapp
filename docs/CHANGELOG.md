@@ -10,6 +10,23 @@ di [`docs/release-notes/civil-tools/`](release-notes/civil-tools/).
 
 ---
 
+## Belum dirilis
+
+Sudah live di tools.edifisia.com; belum diberi nomor versi (`package.json` masih 1.0.0).
+
+**Pembaruan tool**
+- Pelat Dua Arah: lendutan jangka panjang SNI 2847:2019 Ps. 24.2.4 — λΔ = ξ/(1 + 50ρ′) dengan ρ′ = 0 di lapangan
+  (kasus terburuk yang masih memenuhi desain, sehingga λΔ = ξ). Lendutan seketika dihitung pada taraf D, D + beban
+  hidup tetap, dan D + L, masing-masing dengan I_e Branson. Cek Tabel 24.2.2: lendutan beban hidup ≤ Lx/360 dan
+  lendutan sesudah pemasangan elemen non-struktural ≤ Lx/480 atau Lx/240. Input baru: durasi beban tetap (ξ), porsi
+  beban hidup tetap (%), dan batas lendutan.
+- Pelat Dua Arah: tab Detail dan laporan menjelaskan dasar metode jalur silang Grashof–Marcus — syarat lendutan sama
+  di titik silang, gambar idealisasi jalur, dan asal koefisien k_x/k_y (5/384, 1/192, 1/384) untuk tiap kondisi
+  tumpuan.
+- Istilah "D/C" diganti "Rasio" di aplikasi dan laporan (Indonesia & Inggris).
+
+---
+
 ## v1.0.0 — 2026-11-20
 
 Rilis stabil pertama EDFS Civil Tools: 37 kalkulator rekayasa sipil sesuai SNI dalam 7 kategori — Beton, Baja,
