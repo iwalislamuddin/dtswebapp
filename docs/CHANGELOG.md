@@ -10,9 +10,9 @@ di [`docs/release-notes/civil-tools/`](release-notes/civil-tools/).
 
 ---
 
-## Belum dirilis
+## v1.1.0 — 2026-12-16
 
-Sudah live di tools.edifisia.com; belum diberi nomor versi (`package.json` masih 1.0.0).
+Pelat Dua Arah kini menghitung lendutan jangka panjang sesuai SNI dan menjelaskan dasar metode jalur silangnya.
 
 **Pembaruan tool**
 - Pelat Dua Arah: lendutan jangka panjang SNI 2847:2019 Ps. 24.2.4 — λΔ = ξ/(1 + 50ρ′) dengan ρ′ = 0 di lapangan
@@ -24,6 +24,10 @@ Sudah live di tools.edifisia.com; belum diberi nomor versi (`package.json` masih
   di titik silang, gambar idealisasi jalur, dan asal koefisien k_x/k_y (5/384, 1/192, 1/384) untuk tiap kondisi
   tumpuan.
 - Istilah "D/C" diganti "Rasio" di aplikasi dan laporan (Indonesia & Inggris).
+
+Pekerjaan Pelat Dua Arah yang tersimpan sebelumnya dibuka dengan nilai bawaan input lendutan baru (ξ = 2,0, beban hidup
+tetap 25%, batas L/480). Ringkasan kini mengecek lendutan jangka panjang terhadap L/480, bukan lendutan seketika
+terhadap L/240.
 
 ---
 
