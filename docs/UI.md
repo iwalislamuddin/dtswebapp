@@ -81,7 +81,7 @@ pemilik.
   (pecahan, subskrip), tabel, gambar berwarna. **Dikunci untuk non-Premium** (daftar isi saja + ajakan Premium).
 - Tombol **PDF** di baris tab, pojok kanan (juga File > Download Report). Ekspor .txt **dihapus**.
 - **PDF bukan monospace lagi**: A4, kepala laporan, heading berwarna, tabel, rumus, gambar berwarna, footer
-  (versi · tools.edifisia.com · tanggal · nomor halaman). Dibuat dengan pdf-lib + font DejaVu Sans tertanam
+  (versi · tools.edifisia.com · tanggal · nomor halaman). Dibuat dengan pdf-lib + font DINish (DIN 1451; simbol/Yunani: DejaVu Sans) tertanam
   (dimuat hanya saat tombol PDF ditekan).
 
 ## Masih dibahas (Tahap 5)

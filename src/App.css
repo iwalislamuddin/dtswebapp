@@ -1040,6 +1040,27 @@ a.mb-item {
 
 /* --- Laporan (tab Detail) — padanan tampilan PDF (src/report/pdf.ts) ------------- */
 
+/* DINish = turunan DIN 1451 (OFL, src/report/fonts). Huruf Yunani & simbol yang tidak ada jatuh ke font sistem. */
+@font-face {
+  font-family: 'DINish';
+  src: url('./report/fonts/DINish-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DINish';
+  src: url('./report/fonts/DINish-Bold.ttf') format('truetype');
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+.report,
+.report .num,
+.report .rp-fig text {
+  font-family: 'DINish', 'Segoe UI', system-ui, sans-serif;
+}
+
 .report {
   max-width: 820px;
   margin: 0 auto;
@@ -1204,8 +1225,8 @@ a.mb-item {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 6px;
-  font-family: 'Cambria Math', 'Cambria', 'Times New Roman', serif;
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }
 
 .rp-part {
@@ -1224,7 +1245,6 @@ a.mb-item {
 
 .rp-ref {
   margin-left: auto;
-  font-family: inherit;
   font-size: 11px;
   color: var(--text-muted);
 }

@@ -163,7 +163,10 @@ function Step({ s }: { s: CalcStep }) {
         {parts.map((p, i) => (
           <span key={i} className="rp-part">
             <span className="rp-eqs">=</span>
-            <MathText s={p} />
+            {/* satu elemen: induknya flex, sub/sup lepas akan jadi item flex sendiri */}
+            <span>
+              <MathText s={p} />
+            </span>
           </span>
         ))}
         <span className="rp-part rp-res">
@@ -286,7 +289,10 @@ export function ReportView({ report, note }: { report: Report; note?: string }) 
       {report.sections.map((s, i) => (
         <section key={s.title} className={`rp-sec${s.strong ? ' strong' : ''}`}>
           <h3>
-            <span className="rp-n">{i + 1}</span> <MathText s={s.title} />
+            <span className="rp-n">{i + 1}</span>{' '}
+            <span>
+              <MathText s={s.title} />
+            </span>
           </h3>
           {s.blocks.map((b, j) => (
             <BlockEl key={j} b={b} />

@@ -1,17 +1,13 @@
 import fontkit from '@pdf-lib/fontkit'
-import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from 'pdf-lib'
+import { PDFDocument, rgb, type PDFPage, type RGB } from 'pdf-lib'
+import { drawStr, embedFace, type Face, type PdfFonts } from './face'
 import { parseMath, plainMath, type MathNode } from './math'
 import { fx, okNg, type Block, type CalcStep, type FigColor, type FigOp, type Figure, type Report, type ReportMeta, type Row } from './model'
 
-// Laporan → PDF A4 (pdf-lib, font Unicode DejaVu Sans tertanam & di-subset). Layout mengikuti tab Detail:
+// Laporan → PDF A4 (pdf-lib, font DINish/DIN 1451 + cadangan DejaVu Sans, lihat ./face). Layout mengikuti tab Detail:
 // kepala laporan, ringkasan, bagian bernomor, langkah rumus, tabel, gambar berwarna, footer bernomor halaman.
 // Gambar yang tidak muat di sisa halaman ditunda ke awal halaman berikutnya (teks sesudahnya mengisi sisa ruang),
 // tetapi tidak melewati batas bagian — agar tidak ada halaman setengah kosong.
-
-export interface PdfFonts {
-  regular: Uint8Array | ArrayBuffer
-  bold: Uint8Array | ArrayBuffer
-}
 
 const PAGE_W = 595.28, PAGE_H = 841.89
 
@@ -53,8 +49,8 @@ interface Ctx {
   doc: PDFDocument
   page: PDFPage
   y: number // jarak dari tepi atas (pt)
-  f: PDFFont
-  fb: PDFFont
+  f: Face
+  fb: Face
   title: string
   /** Gambar tertunda: digambar di awal halaman berikutnya. */
   floats: Figure[]
@@ -70,7 +66,7 @@ interface Box {
   desc: number
 }
 
-function measure(ns: MathNode[], size: number, font: PDFFont): Box {
+function measure(ns: MathNode[], size: number, font: Face): Box {
   let w = 0, asc = size * 0.76, desc = size * 0.24
   for (const n of ns) {
     if (n.t === 'text') w += font.widthOfTextAtSize(n.s, size)
@@ -91,10 +87,10 @@ function measure(ns: MathNode[], size: number, font: PDFFont): Box {
 }
 
 /** Gambar node rumus mulai x pada garis dasar `base` (koordinat PDF, y ke atas). */
-function drawMath(page: PDFPage, ns: MathNode[], x: number, base: number, size: number, font: PDFFont, color: RGB): number {
+function drawMath(page: PDFPage, ns: MathNode[], x: number, base: number, size: number, font: Face, color: RGB): number {
   for (const n of ns) {
     if (n.t === 'text') {
-      page.drawText(n.s, { x, y: base, size, font, color })
+      drawStr(page, n.s, { x, y: base, size, font, color })
       x += font.widthOfTextAtSize(n.s, size)
     } else if (n.t === 'sub' || n.t === 'sup') {
       x = drawMath(page, n.c, x, base + (n.t === 'sup' ? size * 0.36 : -size * 0.2), size * 0.72, font, color)
@@ -134,7 +130,7 @@ interface RichLine {
 }
 
 /** Bungkus teks bermarkup ke lebar maxW. */
-function wrapRich(text: string, size: number, font: PDFFont, maxW: number): RichLine[] {
+function wrapRich(text: string, size: number, font: Face, maxW: number): RichLine[] {
   const space = font.widthOfTextAtSize(' ', size)
   const lines: RichLine[] = []
   let cur: MathNode[] = [], box: Box = { w: 0, asc: size * 0.76, desc: size * 0.24 }
@@ -163,7 +159,7 @@ function newPage(c: Ctx) {
   c.page = c.doc.addPage([PAGE_W, PAGE_H])
   c.y = MT
   // kepala halaman lanjutan
-  c.page.drawText(c.title, { x: ML, y: Y(32), size: 8, font: c.f, color: C.muted })
+  drawStr(c.page, c.title, { x: ML, y: Y(32), size: 8, font: c.f, color: C.muted })
   c.page.drawLine({ start: { x: ML, y: Y(38) }, end: { x: PAGE_W - MR, y: Y(38) }, thickness: 0.5, color: C.line })
   const fl = c.floats.splice(0)
   for (const f of fl) drawFigure(c, f)
@@ -181,7 +177,7 @@ function flushFloats(c: Ctx) {
   if (c.floats.length) newPage(c)
 }
 
-function paragraph(c: Ctx, text: string, opt: { size?: number; font?: PDFFont; color?: RGB; indent?: number; gap?: number } = {}) {
+function paragraph(c: Ctx, text: string, opt: { size?: number; font?: Face; color?: RGB; indent?: number; gap?: number } = {}) {
   const size = opt.size ?? BODY, font = opt.font ?? c.f, indent = opt.indent ?? 0
   for (const ln of wrapRich(text, size, font, W - indent)) {
     const h = lineH(ln.box, size)
@@ -198,7 +194,7 @@ function sectionHead(c: Ctx, n: number, title: string, strong?: boolean) {
   c.y += 8
   const h = 22
   c.page.drawRectangle({ x: ML, y: Y(c.y + h), width: W, height: h, color: strong ? C.accent : C.accentSoft })
-  c.page.drawText(`${n}.  ${title}`, { x: ML + 11, y: Y(c.y + 15), size: 11.5, font: c.fb, color: strong ? C.white : C.accent })
+  drawStr(c.page, `${n}.  ${title}`, { x: ML + 11, y: Y(c.y + 15), size: 11.5, font: c.fb, color: strong ? C.white : C.accent })
   c.y += h + 8
 }
 
@@ -206,7 +202,7 @@ function pill(c: Ctx, xRight: number, yBase: number, ratio: number) {
   const ok = okNg(ratio) === 'OK'
   const t = ok ? 'OK' : 'NG', w = c.fb.widthOfTextAtSize(t, 7.5) + 8
   c.page.drawRectangle({ x: xRight - w, y: yBase - 2.5, width: w, height: 11, color: ok ? C.okSoft : C.badSoft })
-  c.page.drawText(t, { x: xRight - w + 4, y: yBase, size: 7.5, font: c.fb, color: ok ? C.ok : C.bad })
+  drawStr(c.page, t, { x: xRight - w + 4, y: yBase, size: 7.5, font: c.fb, color: ok ? C.ok : C.bad })
   return w
 }
 
@@ -276,7 +272,7 @@ function calc(c: Ctx, steps: CalcStep[], last = true) {
       let x = ML + 10 + (l.lead.length ? indentW : 0)
       x = drawMath(c.page, [...l.lead, ...l.body], x, base, size, c.f, C.ink)
       if (l.bold) drawMath(c.page, l.bold, x, base, size, c.fb, C.accent)
-      if (i === 0 && ref) c.page.drawText(ref, { x: PAGE_W - MR - refW + 2, y: base, size: 7.5, font: c.f, color: C.muted })
+      if (i === 0 && ref) drawStr(c.page, ref, { x: PAGE_W - MR - refW + 2, y: base, size: 7.5, font: c.f, color: C.muted })
       y += lh
     })
     c.y += h + 4
@@ -294,7 +290,7 @@ function table(c: Ctx, b: Extract<Block, { k: 'table' }>) {
   const widths = natural.map((x) => (sum > W ? (x / sum) * W : x + (W - sum) / n))
   const align = b.align ?? b.head.map((_, j) => (j === 0 ? 'l' : 'r'))
   const rowH = size * 1.5 + 6
-  const cell = (s: string, j: number, x: number, y: number, font: PDFFont, color: RGB) => {
+  const cell = (s: string, j: number, x: number, y: number, font: Face, color: RGB) => {
     const ns = parseMath(s), m = measure(ns, size, font)
     const xx = align[j] === 'r' ? x + widths[j] - pad - m.w : align[j] === 'c' ? x + (widths[j] - m.w) / 2 : x + pad
     drawMath(c.page, ns, xx, Y(y + rowH / 2 + size * 0.35), size, font, color)
@@ -419,10 +415,10 @@ function items(report: Report, meta: ReportMeta): Item[] {
     ensure(c, 34)
     c.y += 4
     c.page.drawRectangle({ x: ML, y: Y(c.y + 26), width: W, height: 26, color: C.accentSoft, borderColor: C.accent, borderWidth: 1 })
-    c.page.drawText(plainMath(report.governing.label), { x: ML + 10, y: Y(c.y + 17), size: 10.5, font: c.fb, color: C.ink })
+    drawStr(c.page, plainMath(report.governing.label), { x: ML + 10, y: Y(c.y + 17), size: 10.5, font: c.fb, color: C.ink })
     const off = pill(c, PAGE_W - MR - 10, Y(c.y + 17), report.governing.ratio)
     const v = fx(report.governing.ratio, 2)
-    c.page.drawText(v, { x: PAGE_W - MR - 16 - off - c.fb.widthOfTextAtSize(v, 11), y: Y(c.y + 17), size: 11, font: c.fb, color: C.ink })
+    drawStr(c.page, v, { x: PAGE_W - MR - 16 - off - c.fb.widthOfTextAtSize(v, 11), y: Y(c.y + 17), size: 11, font: c.fb, color: C.ink })
     c.y += 36
   })
   if (report.warnings.length)
@@ -448,8 +444,8 @@ interface Pos {
 async function layout(report: Report, meta: ReportMeta, fonts: PdfFonts, breakAt: number | null) {
   const doc = await PDFDocument.create()
   doc.registerFontkit(fontkit)
-  const f = await doc.embedFont(fonts.regular, { subset: true })
-  const fb = await doc.embedFont(fonts.bold, { subset: true })
+  const f = await embedFace(doc, fonts.regular, fonts.fallbackRegular)
+  const fb = await embedFace(doc, fonts.bold, fonts.fallbackBold)
   doc.setTitle(plainMath(report.title))
   doc.setProducer('EDFS Civil Tools')
   doc.setCreator(`EDFS Civil Tools v${meta.appVersion}`)
@@ -458,8 +454,8 @@ async function layout(report: Report, meta: ReportMeta, fonts: PdfFonts, breakAt
   // kepala laporan (halaman pertama)
   c.page.drawRectangle({ x: 0, y: Y(10), width: PAGE_W, height: 10, color: C.accent })
   c.page.drawRectangle({ x: 0, y: Y(10), width: 120, height: 10, color: C.orange })
-  c.page.drawText(label(meta, 'head'), { x: ML, y: Y(34), size: 8, font: fb, color: C.accent })
-  c.page.drawText(meta.date, { x: PAGE_W - MR - f.widthOfTextAtSize(meta.date, 8), y: Y(34), size: 8, font: f, color: C.muted })
+  drawStr(c.page, label(meta, 'head'), { x: ML, y: Y(34), size: 8, font: fb, color: C.accent })
+  drawStr(c.page, meta.date, { x: PAGE_W - MR - f.widthOfTextAtSize(meta.date, 8), y: Y(34), size: 8, font: f, color: C.muted })
   c.y = 42
   paragraph(c, report.title, { size: 16, font: fb, gap: 0 })
   const desc = meta.description?.trim()
@@ -486,10 +482,10 @@ async function layout(report: Report, meta: ReportMeta, fonts: PdfFonts, breakAt
   const pages = doc.getPages()
   pages.forEach((p, i) => {
     p.drawLine({ start: { x: ML, y: 40 }, end: { x: PAGE_W - MR, y: 40 }, thickness: 0.5, color: C.line })
-    p.drawText(`EDFS Civil Tools v${meta.appVersion}  ·  tools.edifisia.com  ·  ${meta.date}`, { x: ML, y: 28, size: 7.5, font: f, color: C.muted })
+    drawStr(p, `EDFS Civil Tools v${meta.appVersion}  ·  tools.edifisia.com  ·  ${meta.date}`, { x: ML, y: 28, size: 7.5, font: f, color: C.muted })
     const pg = `${label(meta, 'page')} ${i + 1} / ${pages.length}`
-    p.drawText(pg, { x: PAGE_W - MR - f.widthOfTextAtSize(pg, 7.5), y: 28, size: 7.5, font: f, color: C.muted })
-    p.drawText(label(meta, 'foot'), { x: ML, y: 18, size: 6.5, font: f, color: C.muted })
+    drawStr(p, pg, { x: PAGE_W - MR - f.widthOfTextAtSize(pg, 7.5), y: 28, size: 7.5, font: f, color: C.muted })
+    drawStr(p, label(meta, 'foot'), { x: ML, y: 18, size: 6.5, font: f, color: C.muted })
   })
   return { doc, starts, ends }
 }

@@ -10,6 +10,14 @@ di [`docs/release-notes/civil-tools/`](release-notes/civil-tools/).
 
 ---
 
+## Belum dirilis
+
+- Laporan (PDF dan tab Detail) memakai font DINish, turunan DIN 1451. Huruf Yunani dan simbol matematika yang tidak
+  tersedia di DINish memakai DejaVu Sans (PDF) atau font sistem (tab Detail).
+- Tab Detail: subskrip dan pangkat pada baris rumus dan judul bagian kembali tampil di posisi yang benar.
+
+---
+
 ## v1.1.0 — 2026-12-16
 
 Pelat Dua Arah kini menghitung lendutan jangka panjang sesuai SNI dan menjelaskan dasar metode jalur silangnya.

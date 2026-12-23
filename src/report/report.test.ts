@@ -11,14 +11,17 @@ import { CAP_DEFAULTS, patternPiles } from '../tools/pile-cap/model'
 import { buildPileCapReport } from '../tools/pile-cap/report'
 import { PORTAL_DEFAULTS } from '../tools/portal-frame/model'
 import { buildPortalReport } from '../tools/portal-frame/report'
+import { fontRuns } from './face'
 import { parseMath, plainMath } from './math'
 import { sci, type Report } from './model'
 import { buildPdf } from './pdf'
 
 const require = createRequire(import.meta.url)
 const FONTS = {
-  regular: readFileSync(require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf')),
-  bold: readFileSync(require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf')),
+  regular: readFileSync(new URL('./fonts/DINish-Regular.ttf', import.meta.url)),
+  bold: readFileSync(new URL('./fonts/DINish-Bold.ttf', import.meta.url)),
+  fallbackRegular: readFileSync(require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf')),
+  fallbackBold: readFileSync(require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf')),
 }
 const META = { appVersion: '0.8.0', date: '2026-10-08 10:00' }
 
@@ -39,6 +42,15 @@ describe('markup rumus', () => {
     expect(sci(1.442e12)).toBe('1.442×10^{12}')
     expect(sci(250.5)).toBe('250.5')
     expect(sci(0)).toBe('0')
+  })
+})
+
+describe('font laporan', () => {
+  it('simbol di luar DINish & huruf bertanda gabung memakai font cadangan', () => {
+    const has = new Set([...'Mn = 12y\u0304'].map((ch) => ch.codePointAt(0)!))
+    expect(fontRuns('φMn = 12', has)).toEqual([{ s: 'φ', main: false }, { s: 'Mn = 12', main: true }])
+    expect(fontRuns('y\u0304 = 1', has)).toEqual([{ s: 'y\u0304', main: false }, { s: ' = 1', main: true }])
+    expect(fontRuns('', has)).toEqual([])
   })
 })
 

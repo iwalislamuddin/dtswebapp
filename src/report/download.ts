@@ -1,6 +1,7 @@
+import type { PdfFonts } from './face'
 import type { Report, ReportMeta } from './model'
 
-// Unduh laporan PDF di browser. Pembangun PDF (pdf-lib) & font DejaVu dimuat hanya saat diperlukan (chunk
+// Unduh laporan PDF di browser. Pembangun PDF (pdf-lib) & font (DINish + DejaVu) dimuat hanya saat diperlukan (chunk
 // terpisah). Gating Premium dipasang di pemanggil (src/app/premium.ts).
 
 const p2 = (x: number) => String(x).padStart(2, '0')
@@ -17,10 +18,12 @@ export function reportFileName(toolId: string, meta: ReportMeta): string {
   return `${toolId}-${meta.date.replace(/[-:]/g, '').replace(' ', '-')}${meta.lang === 'en' ? '-en' : ''}.pdf`
 }
 
-let fontsP: Promise<{ regular: ArrayBuffer; bold: ArrayBuffer }> | null = null
+let fontsP: Promise<PdfFonts> | null = null
 
-async function loadFonts() {
-  const [{ default: regUrl }, { default: boldUrl }] = await Promise.all([
+async function loadFonts(): Promise<PdfFonts> {
+  const urls = await Promise.all([
+    import('./fonts/DINish-Regular.ttf?url'),
+    import('./fonts/DINish-Bold.ttf?url'),
     import('dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url'),
     import('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf?url'),
   ])
@@ -28,8 +31,8 @@ async function loadFonts() {
     if (!r.ok) throw new Error(`Font gagal dimuat (${r.status})`)
     return r.arrayBuffer()
   })
-  const [regular, bold] = await Promise.all([get(regUrl), get(boldUrl)])
-  return { regular, bold }
+  const [regular, bold, fallbackRegular, fallbackBold] = await Promise.all(urls.map((u) => get(u.default)))
+  return { regular, bold, fallbackRegular, fallbackBold }
 }
 
 export async function downloadReportPdf(toolId: string, report: Report, meta: ReportMeta): Promise<void> {
