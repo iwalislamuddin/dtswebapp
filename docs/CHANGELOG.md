@@ -10,11 +10,14 @@ di [`docs/release-notes/civil-tools/`](release-notes/civil-tools/).
 
 ---
 
-## Belum dirilis
+## v1.1.1 — 2026-12-23
 
+Laporan perhitungan tampil dengan huruf teknik DIN dan rumus yang lebih mudah dibaca.
+
+**Laporan**
 - Laporan (PDF dan tab Detail) memakai font DINish, turunan DIN 1451. Huruf Yunani dan simbol matematika yang tidak
   tersedia di DINish memakai DejaVu Sans (PDF) atau font sistem (tab Detail).
-- Tab Detail: subskrip dan pangkat pada baris rumus dan judul bagian kembali tampil di posisi yang benar.
+- Tab Detail: subskrip dan pangkat pada baris rumus dan judul bagian kini tampil di posisi yang benar.
 
 ---
 
