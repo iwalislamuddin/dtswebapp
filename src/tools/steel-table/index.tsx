@@ -145,7 +145,7 @@ function TableFilters({ input, setInput }: { input: SteelTableInput; setInput: (
     <>
       <SelectField label="Standar" value={input.std} options={STANDARDS.map((s) => ({ value: s.key, label: s.label }))} onChange={(std) => setInput({ std })} hint={STANDARDS.find((s) => s.key === input.std)?.full} />
       <SelectField label="Bentuk" value={type} options={types.map((t) => ({ value: t, label: shapeLabel(t, input.std) }))} onChange={(t) => setInput({ type: t })} />
-      {input.std === 'IDN' && <p className="muted card-note">Dari katalog PT Gunung Garuda. Siku tidak sama kaki, I-Beam dan pipa tidak ada di katalog ini — pilih standar JIS.</p>}
+      {input.std === 'IDN' && <p className="muted card-note">Dari katalog PT Gunung Garuda. Siku tidak sama kaki canai panas, I-Beam dan pipa tidak ada di katalog ini — pilih standar JIS. Siku canai dingin bertanda (CF).</p>}
     </>
   )
 }
@@ -337,7 +337,7 @@ function CustomForm({
             unit={k === 'slope' ? '°' : 'mm'}
             value={input.cdims[k as DimKey] ?? ''}
             error={errors[`cdims.${k}`]}
-            hint={k === 'ro' ? 'Kosong = 2t (profil dingin JIS).' : k === 'slope' ? 'JIS: I 8°, kanal 5°; 0 = sayap sejajar.' : k === 'r' ? '0 = profil las (tanpa fillet).' : undefined}
+            hint={k === 'ro' ? (type === 'L' ? 'Kosong = sudut tajam (canai panas). Canai dingin: r1 + t.' : 'Kosong = 2t (profil dingin JIS).') : k === 'slope' ? 'JIS: I 8°, kanal 5°; 0 = sayap sejajar.' : k === 'r' ? '0 = profil las (tanpa fillet).' : undefined}
             onChange={(v) => setInput({ cdims: { ...input.cdims, [k]: v } })}
           />
         ))}

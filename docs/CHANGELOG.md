@@ -17,8 +17,13 @@ di [`docs/release-notes/civil-tools/`](release-notes/civil-tools/).
   Lipped Channel 11, C-Channel canai dingin 37, Square Hollow 39, Rectangular Hollow 38; total 239 ukuran. Radius
   U-Channel dari JIS G 3192; radius sudut hollow dicocokkan dari luas tabel. Salah cetak katalog yang dikenali diganti
   nilai geometri (†): Z siku 75x75x9 dan 130x130x15, iv siku 175x175x15, A RHS 300x200x8, Ix/Zx/Zy CNP 100x50x20x2.8;
-  baris siku 40x40x4 (mengulang 40x40x3) seluruhnya dari geometri. Tidak dimasukkan: siku canai dingin, King/Queen
+  baris siku 40x40x4 (mengulang 40x40x3) seluruhnya dari geometri. Tidak dimasukkan: King/Queen
   Cross, Honey Comb, Cell-Form (bentuknya belum didukung).
+- Siku canai dingin Gunung Garuda (bertanda CF): Equal Angle 55 ukuran dan Unequal Angle 27 ukuran. Bentuk siku kini
+  punya dimensi opsional radius sudut luar r_o (juga di profil custom); radius dalam = t dicocokkan dari luas tabel.
+  Kolom Iu siku sama kaki rusak di pindaian katalog, diturunkan dari Ix + Iy − Iv (*). Kelompok yang tercetak
+  "120 x 80" dimasukkan sebagai 200x80 (luas dan inersianya cocok dengan 200x80). Salah cetak dikoreksi (†):
+  35x35x2.5 Z, 50x50x2.5 C/Iv/iv, 100x100x6 A, 100x60x3 A, 100x80x3 iy.
 
 ---
 

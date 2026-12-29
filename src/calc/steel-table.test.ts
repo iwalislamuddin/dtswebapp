@@ -20,7 +20,7 @@ describe('tabel profil baja — data', () => {
       return Object.fromEntries(t.types.map((k) => [k, t.rows(k).length]))
     }
     expect(await count('JIS')).toEqual({ WH: 53, I: 20, UNP: 16, L: 53, CT: 53, CNP: 37, LC: 31, Z: 2, SHS: 53, RHS: 59, PIPE: 128 })
-    expect(await count('IDN')).toEqual({ WH: 28, UNP: 16, L: 44, CT: 26, CNP: 11, LC: 37, SHS: 39, RHS: 38 })
+    expect(await count('IDN')).toEqual({ WH: 28, UNP: 16, L: 126, CT: 26, CNP: 11, LC: 37, SHS: 39, RHS: 38 })
     expect(await count('AISC')).toEqual({ WH: 305, I: 28, UNP: 72, L: 137, SHS: 107, RHS: 281, PIPE: 179 })
     expect(await count('GB')).toEqual({ WH: 807, I: 45, UNP: 41, L: 186, CT: 80, SHS: 121, RHS: 170, PIPE: 82 })
     expect(await count('AS')).toEqual({ WH: 41, UNP: 10, L: 65, SHS: 90, RHS: 89, PIPE: 73 })
@@ -145,6 +145,15 @@ describe('tabel profil baja — lembar properti', () => {
     expect(prop(s, 'A')).toMatchObject({ value: 60.05, from: 'tabel' })
     expect(prop(s, 'Zx')).toMatchObject({ value: 297.62, from: 'tabel' })
     expect(prop(await find('IDN', 'RHS', 'RHS 300x200x8'), 'A')).toMatchObject({ from: 'koreksi', printed: 75.64 })
+    // siku canai dingin: radius dalam t, luar 2t; Iu (rusak di pindaian) diturunkan dari Ix + Iy − Iv
+    const c = await find('IDN', 'L', 'L 150x150x6 (CF)')
+    expect(c.dims).toMatchObject({ r1: 6, r2: 0, ro: 12 })
+    expect(prop(c, 'A')).toMatchObject({ value: 17.41, from: 'tabel' })
+    expect(prop(c, 'Iu')!.value).toBeCloseTo(635.4, 0)
+    expect(prop(await find('IDN', 'L', 'L 200x80x6 (CF)'), 'Ix')).toMatchObject({ value: 692.66, from: 'tabel' })
+    expect(prop(await find('IDN', 'L', 'L 100x100x6 (CF)'), 'A')).toMatchObject({ value: 11.4, from: 'koreksi', printed: 1.41 })
+    // siku canai panas tetap bersudut tajam
+    expect((await find('IDN', 'L', 'L 50x50x5')).dims.ro).toBeUndefined()
     // T-Beam = belahan WF (T 150x150 katalog: A 23,39 cm², Ix 463 cm⁴)
     const t = await find('IDN', 'CT', 'CT 150x150x6.5x9')
     expect(t.computed).toBe(true)

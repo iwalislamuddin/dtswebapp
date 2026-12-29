@@ -49,7 +49,7 @@ export const SHAPE_LABEL: Record<ShapeType, string> = {
 /** Sebutan profil di tiap standar, ditulis di samping nama bentuk. */
 const SHAPE_LOCAL: Partial<Record<StdKey, Partial<Record<ShapeType, string>>>> = {
   JIS: { WH: 'H', L: 'sama & tidak sama kaki' },
-  IDN: { WH: 'WF, H-Beam', CT: 'T-Beam', L: 'Equal Angle', UNP: 'U-Channel', CNP: 'Lipped Channel', LC: 'C-Channel canai dingin' },
+  IDN: { WH: 'WF, H-Beam', CT: 'T-Beam', L: 'Equal Angle, siku canai dingin (CF)', UNP: 'U-Channel', CNP: 'Lipped Channel', LC: 'C-Channel canai dingin' },
   AISC: { WH: 'W, HP', I: 'S', UNP: 'C, MC', L: 'L', SHS: 'HSS', RHS: 'HSS', PIPE: 'HSS bulat, Pipe' },
   GB: { WH: 'H, HK', I: '工字钢', UNP: '槽钢', L: '角钢', CT: 'T', SHS: 'F', RHS: 'J', PIPE: 'Y' },
   AS: { WH: 'UB, UC', UNP: 'PFC', L: 'EA, UA', PIPE: 'CHS' },
@@ -130,6 +130,10 @@ const GB_CORRECTED: Record<string, string[]> = {
 const IDN_CORRECTED: Record<string, string[]> = {
   'WF 500x200x10x16': ['iy'], 'L 75x75x9': ['Zx', 'Zy'], 'L 130x130x15': ['Zx', 'Zy'], 'L 175x175x15': ['iv'], 'RHS 300x200x8': ['A'],
   'CNP 100x50x20x2.8': ['Ix', 'Zx', 'Zy'],
+  // siku canai dingin: 35x35x2.5 Z 0,71 (I/c = 0,79); 50x50x2.5 C 1,74, Iv 2,47, iv 1,02 (tetangga 1,35 / 1,39; geometri 1,37 / 2,29 / 0,98);
+  // 100x100x6 A 1,41 (11,41); 100x60x3 A 4,56 (W 3,65 → 4,65); 100x80x3 iy 4,27 (2,47)
+  'L 35x35x2.5 (CF)': ['Zx', 'Zy'], 'L 50x50x2.5 (CF)': ['Cx', 'Cy', 'Iv', 'iv'], 'L 100x100x6 (CF)': ['A'],
+  'L 100x60x3 (CF)': ['A'], 'L 100x80x3 (CF)': ['iy'],
 }
 /** Baris katalog tanpa nilai tercetak yang bisa dipakai (L 40x40x4 mengulang baris L 40x40x3): seluruhnya dari geometri. */
 const IDN_BLANK: Col[] = ['A', 'W', 'Cx', 'Cy', 'Ix', 'Iy', 'Iu', 'Iv', 'ix', 'iy', 'iu', 'iv', 'Sx', 'Sy']
@@ -452,6 +456,7 @@ export function sectionSheet(entry: LibEntry): SectionSheet {
   if (entry.std === 'AISC') notes.push('Dimensi AISC dikonversi dari inci (× 25,4). HSS dan Pipe memakai tebal desain 0,93 × tebal nominal.')
   if (entry.std === 'EN' || entry.std === 'BS') notes.push('Database sumber tidak menyimpan radius: radius fillet dan radius sudut tabung dicocokkan dari luas tabel.')
   if (entry.std === 'IDN' && (entry.type === 'SHS' || entry.type === 'RHS')) notes.push('Katalog Gunung Garuda tidak mencetak radius sudut: dicocokkan dari luas tabel (2t; 2,5t untuk t > 6 mm; 3t untuk t > 10 mm).')
+  if (entry.std === 'IDN' && entry.type === 'L' && entry.dims.ro) notes.push('Siku canai dingin (pelat tekuk): katalog tidak mencetak radius; radius dalam = t dicocokkan dari luas tabel.')
   if (entry.std === 'IDN' && entry.type === 'UNP') notes.push('Katalog Gunung Garuda tidak mencetak radius U-Channel: r_{1} dan r_{2} diambil dari JIS G 3192.')
   if (entry.std === 'IDN' && (entry.type === 'WH' || entry.type === 'CT')) notes.push('Katalog pabrik Indonesia memakai dimensi JIS G 3192 dengan radius fillet edisi lama, sehingga A, I_{x} dan S_{x} sedikit lebih besar dari tabel JIS sekarang.')
   if (!entry.common) notes.push('Bertanda * di JIS G 3192: bukan ukuran umum (ketersediaan perlu dicek).')

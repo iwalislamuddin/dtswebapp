@@ -20,7 +20,8 @@ export interface ShapeDims {
   /** Z berbibir canai dingin: sayap atas ke +x, sayap bawah ke −x. */
   Z: { H: number; B: number; C: number; t: number }
   /** a = kaki tegak, b = kaki mendatar. */
-  L: { a: number; b: number; t: number; r1: number; r2: number }
+  /** ro: radius sudut luar siku canai dingin (pelat tekuk; biasanya r1 + t). Kosong / 0 = siku canai panas (sudut tajam). */
+  L: { a: number; b: number; t: number; r1: number; r2: number; ro?: number | null }
   /** T potongan (setengah profil H): sayap di atas, badan ke bawah, H = tinggi total. */
   CT: { H: number; B: number; tw: number; tf: number; r: number }
   /** Tabung canai dingin: radius sudut luar ro (bawaan 2t), dalam ro − t. */
@@ -40,7 +41,7 @@ export const SHAPE_DIMS: Record<ShapeType, [key: string, symbol: string, label: 
   CNP: [['H', 'H', 'Tinggi'], ['B', 'B', 'Lebar sayap'], ['C', 'C', 'Tinggi bibir'], ['t', 't', 'Tebal']],
   LC: [['H', 'H', 'Tinggi'], ['B', 'B', 'Lebar sayap'], ['t', 't', 'Tebal']],
   Z: [['H', 'H', 'Tinggi'], ['B', 'B', 'Lebar sayap'], ['C', 'C', 'Tinggi bibir'], ['t', 't', 'Tebal']],
-  L: [['a', 'A', 'Kaki tegak'], ['b', 'B', 'Kaki mendatar'], ['t', 't', 'Tebal'], ['r1', 'r_{1}', 'Radius akar'], ['r2', 'r_{2}', 'Radius ujung']],
+  L: [['a', 'A', 'Kaki tegak'], ['b', 'B', 'Kaki mendatar'], ['t', 't', 'Tebal'], ['r1', 'r_{1}', 'Radius akar'], ['r2', 'r_{2}', 'Radius ujung'], ['ro', 'r_{o}', 'Radius sudut luar']],
   CT: [['H', 'H', 'Tinggi total'], ['B', 'B', 'Lebar sayap'], ['tw', 't_{w}', 'Tebal badan'], ['tf', 't_{f}', 'Tebal sayap'], ['r', 'r', 'Radius fillet']],
   SHS: [['B', 'B', 'Sisi'], ['t', 't', 'Tebal'], ['ro', 'r_{o}', 'Radius sudut luar']],
   RHS: [['H', 'H', 'Tinggi'], ['B', 'B', 'Lebar'], ['t', 't', 'Tebal'], ['ro', 'r_{o}', 'Radius sudut luar']],
@@ -189,7 +190,7 @@ export function outline(s: Shape): Rings {
     case 'L': {
       const { a, b, t, r1, r2 } = s
       const p: Pt[] = [[0, 0], [b, 0], [b, t], [t, t], [t, a], [0, a]]
-      return [rounded(p, [0, 0, r2, r1, r2, 0])]
+      return [rounded(p, [s.ro ?? 0, 0, r2, r1, r2, 0])]
     }
     case 'SHS':
       return box(s.B, s.B, s.t, cornerRadius(s))
@@ -375,7 +376,7 @@ export function shapeProps(s: Shape, opt: { plastic?: boolean } = {}): ShapeProp
 export function checkDims(s: Shape): string | null {
   const d = s as unknown as Record<string, number>
   for (const [k, sym] of SHAPE_DIMS[s.type]) {
-    if (d[k] == null && dimDefault(s, k) !== undefined) continue
+    if (d[k] == null && (dimDefault(s, k) !== undefined || (s.type === 'L' && k === 'ro'))) continue
     const allowZero = k === 'r' || k === 'r1' || k === 'r2' || k === 'slope' || k === 'ro'
     if (!Number.isFinite(d[k]) || d[k] < 0 || (!allowZero && d[k] === 0)) return `${sym.replace(/_\{(.*)\}/, '$1')} harus ${allowZero ? '≥' : '>'} 0`
   }
@@ -397,7 +398,7 @@ export function checkDims(s: Shape): string | null {
     case 'CT':
       return s.tf + s.r >= s.H || s.tw + 2 * s.r >= s.B ? 'tf/tw/r terlalu besar untuk H × B' : null
     case 'L':
-      return s.t + s.r1 + s.r2 >= Math.min(s.a, s.b) ? 't/radius terlalu besar untuk kaki A, B' : null
+      return s.t + s.r1 + s.r2 >= Math.min(s.a, s.b) || (s.ro ?? 0) >= Math.min(s.a, s.b) ? 't/radius terlalu besar untuk kaki A, B' : null
     case 'SHS':
       return 2 * s.t >= s.B ? 't terlalu besar: perlu B > 2t' : null
     case 'RHS':
