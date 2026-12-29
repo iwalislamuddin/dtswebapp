@@ -10,8 +10,11 @@ di [`docs/release-notes/civil-tools/`](release-notes/civil-tools/).
 
 ---
 
-## Belum dirilis
+## v1.2.1 — 2026-12-29
 
+Tabel Gunung Garuda di Tabel Profil Baja dilengkapi dari katalog pabrik, termasuk siku canai dingin.
+
+**Tabel Profil Baja**
 - Tabel Profil Baja, standar Gunung Garuda dilengkapi dari katalog PT Gunung Garuda (sebelumnya 24 WF/H-Beam): WF/H-Beam
   28 ukuran (tambah 400x400, 588x300, 700x300, 800x300), T-Beam 26 (belahan WF, dihitung), Equal Angle 44, U-Channel 16,
   Lipped Channel 11, C-Channel canai dingin 37, Square Hollow 39, Rectangular Hollow 38; total 239 ukuran. Radius
