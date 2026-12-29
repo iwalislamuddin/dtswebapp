@@ -10,9 +10,9 @@ di [`docs/release-notes/civil-tools/`](release-notes/civil-tools/).
 
 ---
 
-## Belum dirilis
+## v1.2.0 — 2026-12-29
 
-Sudah live di tools.edifisia.com; belum diberi nomor versi (`package.json` masih 1.1.1).
+Tool baru: Tabel Profil Baja dari tujuh standar, dengan profil custom.
 
 **Tool baru**
 - Tabel Profil Baja (kategori Baja, `/steel-table`): tabel rujukan profil dari tujuh sumber — JIS (G 3192, G 3350,
