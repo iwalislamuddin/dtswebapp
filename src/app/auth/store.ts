@@ -124,10 +124,10 @@ export async function signInWithGoogle(): Promise<string | null> {
   }
 }
 
-/** Keluar. Sesi bersama: di *.edifisia.com ikut keluar dari semua aplikasi Edifisia (docs/sso.md). */
+/** Keluar. Sesi bersama: di *.edifisia.com ikut keluar dari semua aplikasi Edifisia di browser ini; perangkat lain tetap masuk (docs/sso.md). */
 export async function signOut() {
   const sb = await getClient()
-  const { error } = await sb.auth.signOut()
+  const { error } = await sb.auth.signOut({ scope: 'local' })
   // Tetap bersihkan tampilan walau token sudah tidak berlaku di server.
   if (error) console.warn('signOut:', error.message)
   applySession(sb, null)
