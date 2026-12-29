@@ -19,7 +19,7 @@ export type EntryStd = StdKey | 'CUSTOM'
 
 export const STANDARDS: { key: StdKey; label: string; full: string }[] = [
   { key: 'JIS', label: 'JIS (Jepang)', full: 'JIS G 3192 / G 3350 / G 3466 / G 3444' },
-  { key: 'IDN', label: 'Gunung Garuda (Indonesia)', full: 'Katalog pabrik Indonesia — dimensi JIS G 3192, radius fillet edisi lama' },
+  { key: 'IDN', label: 'Gunung Garuda (Indonesia)', full: 'Katalog PT Gunung Garuda — WF/H-Beam (JIS 1993), T-Beam, siku, U-Channel, kanal canai dingin, hollow' },
   { key: 'AISC', label: 'AISC (Amerika)', full: 'AISC Shapes Database v15 (nilai metrik)' },
   { key: 'GB', label: 'GB (Tiongkok)', full: 'GB/T 706-2016, GB/T 11263-2024, GB/T 6728-2017' },
   { key: 'AS', label: 'AS/NZS (Australia)', full: 'AS/NZS 3679.1 & AS/NZS 1163' },
@@ -49,7 +49,7 @@ export const SHAPE_LABEL: Record<ShapeType, string> = {
 /** Sebutan profil di tiap standar, ditulis di samping nama bentuk. */
 const SHAPE_LOCAL: Partial<Record<StdKey, Partial<Record<ShapeType, string>>>> = {
   JIS: { WH: 'H', L: 'sama & tidak sama kaki' },
-  IDN: { WH: 'WF, H-Beam' },
+  IDN: { WH: 'WF, H-Beam', CT: 'T-Beam', L: 'Equal Angle', UNP: 'U-Channel', CNP: 'Lipped Channel', LC: 'C-Channel canai dingin' },
   AISC: { WH: 'W, HP', I: 'S', UNP: 'C, MC', L: 'L', SHS: 'HSS', RHS: 'HSS', PIPE: 'HSS bulat, Pipe' },
   GB: { WH: 'H, HK', I: '工字钢', UNP: '槽钢', L: '角钢', CT: 'T', SHS: 'F', RHS: 'J', PIPE: 'Y' },
   AS: { WH: 'UB, UC', UNP: 'PFC', L: 'EA, UA', PIPE: 'CHS' },
@@ -124,7 +124,17 @@ const GB_CORRECTED: Record<string, string[]> = {
 }
 
 /** Katalog Indonesia: WF 500x200 iy tercetak 4,43 padahal √(Iy/A) = √(2140/114,2) = 4,33. */
-const IDN_CORRECTED: Record<string, string[]> = { 'WF 500x200x10x16': ['iy'] }
+// Salah cetak katalog Gunung Garuda: WF 500x200 iy 4,43 (√(2140/114,2) = 4,33); L 75x75x9 Z 21,1 (JIS 12,1);
+// L 130x130x15 Z 41,6 (JIS 61,5); L 175x175x15 iv 3,48 (JIS 3,42); RHS 300x200x8 A 75,64 (SHS 250x250x8, keliling sama: 75,24)
+// CNP 100x50x20x2.8 Ix 100, Zx 20,0, Zy 7,44 (di atas interpolasi t 2,3 dan 3,2; geometri 95,4 / 19,1 / 7,07)
+const IDN_CORRECTED: Record<string, string[]> = {
+  'WF 500x200x10x16': ['iy'], 'L 75x75x9': ['Zx', 'Zy'], 'L 130x130x15': ['Zx', 'Zy'], 'L 175x175x15': ['iv'], 'RHS 300x200x8': ['A'],
+  'CNP 100x50x20x2.8': ['Ix', 'Zx', 'Zy'],
+}
+/** Baris katalog tanpa nilai tercetak yang bisa dipakai (L 40x40x4 mengulang baris L 40x40x3): seluruhnya dari geometri. */
+const IDN_BLANK: Col[] = ['A', 'W', 'Cx', 'Cy', 'Ix', 'Iy', 'Iu', 'Iv', 'ix', 'iy', 'iu', 'iv', 'Sx', 'Sy']
+/** Profil H katalog Gunung Garuda yang tidak ada di tabel T-Beam-nya. */
+const IDN_NO_TEE = new Set([148, 194])
 
 /**
  * Nilai database EN / BS yang bertentangan dengan dimensi barisnya sendiri (pembulatan atau salah cetak database;
@@ -234,7 +244,7 @@ export function normalize(std: StdKey, type: ShapeType, raw: RawRow): LibEntry {
 
   const fixes = std === 'GB' ? GB_CORRECTED : std === 'IDN' ? IDN_CORRECTED : std === 'EN' || std === 'BS' ? DB_CORRECTED : undefined
   const fix = fixes?.[e.name]?.map((c) => RAW_COL[c])
-  const derive = FROM_DATABASE.has(std) ? (AISC_DERIVED[type] ?? []) : []
+  const derive = FROM_DATABASE.has(std) ? (AISC_DERIVED[type] ?? []) : std === 'IDN' && v.A === undefined ? IDN_BLANK : []
   if (fix?.length || derive.length) {
     // modulus plastis (bagian termahal) hanya dihitung bila memang termasuk kolom yang dikoreksi
     const g = shapeProps(entryShape(e), { plastic: !!fix?.some((c) => c === 'Zx' || c === 'Zy') })
@@ -301,23 +311,25 @@ export function buildTable(std: StdKey, data: unknown): StdTable {
   const raw = data as RawTables
   const cache = new Map<ShapeType, LibEntry[]>()
   const has = (t: ShapeType) => Array.isArray(raw[t]) && raw[t].length > 0
-  // CT JIS: tiap profil H 表15 dibelah di tengah tinggi ("CT 150x150x6.5x9" dari WH 300x150x6.5x9), dihitung
+  // CT JIS / T-Beam Gunung Garuda: tiap profil H dibelah di tengah tinggi ("CT 150x150x6.5x9" dari WH 300x150x6.5x9), dihitung
+  const tees = std === 'JIS' || std === 'IDN'
   const cutTees = (): LibEntry[] =>
-    (raw.WH ?? []).map((w) => {
+    (raw.WH ?? []).filter((w) => std !== 'IDN' || !IDN_NO_TEE.has(w.H as number)).map((w) => {
       const d = { H: (w.H as number) / 2, B: w.B as number, tw: w.tw as number, tf: w.tf as number, r: w.r as number }
-      return computedEntry('JIS', 'CT', `CT ${d.H}x${d.B}x${d.tw}x${d.tf}`, d, `belahan ${String(w.name)} (JIS G 3192 表15)`, w.common !== false)
+      const src = std === 'JIS' ? `belahan ${String(w.name)} (JIS G 3192 表15)` : `belahan ${String(w.name)} (T-Beam katalog Gunung Garuda)`
+      return computedEntry(std, 'CT', `CT ${d.H}x${d.B}x${d.tw}x${d.tf}`, d, src, w.common !== false)
     })
   const rows = (type: ShapeType): LibEntry[] => {
     let r = cache.get(type)
     if (!r) {
-      r = [...(std === 'JIS' && type === 'CT' ? cutTees() : []), ...(raw[type] ?? []).map((x) => normalize(std, type, x))]
+      r = [...(tees && type === 'CT' ? cutTees() : []), ...(raw[type] ?? []).map((x) => normalize(std, type, x))]
       cache.set(type, r)
     }
     return r
   }
   return {
     std,
-    types: SHAPE_ORDER.filter((t) => has(t) || (std === 'JIS' && t === 'CT')),
+    types: SHAPE_ORDER.filter((t) => has(t) || (tees && t === 'CT')),
     rows,
     sources: raw.sources && !Array.isArray(raw.sources) ? raw.sources : {},
   }
@@ -439,7 +451,9 @@ export function sectionSheet(entry: LibEntry): SectionSheet {
     notes.push(entry.type === 'SHS' || entry.type === 'RHS' || entry.type === 'PIPE' ? 'J tabung: rumus Bredt (pipa: eksak).' : 'J profil terbuka: pendekatan dinding tipis Σ b·t^{3}/3 (tanpa kontribusi fillet).')
   if (entry.std === 'AISC') notes.push('Dimensi AISC dikonversi dari inci (× 25,4). HSS dan Pipe memakai tebal desain 0,93 × tebal nominal.')
   if (entry.std === 'EN' || entry.std === 'BS') notes.push('Database sumber tidak menyimpan radius: radius fillet dan radius sudut tabung dicocokkan dari luas tabel.')
-  if (entry.std === 'IDN') notes.push('Katalog pabrik Indonesia memakai dimensi JIS G 3192 dengan radius fillet edisi lama, sehingga A, I_{x} dan S_{x} sedikit lebih besar dari tabel JIS sekarang.')
+  if (entry.std === 'IDN' && (entry.type === 'SHS' || entry.type === 'RHS')) notes.push('Katalog Gunung Garuda tidak mencetak radius sudut: dicocokkan dari luas tabel (2t; 2,5t untuk t > 6 mm; 3t untuk t > 10 mm).')
+  if (entry.std === 'IDN' && entry.type === 'UNP') notes.push('Katalog Gunung Garuda tidak mencetak radius U-Channel: r_{1} dan r_{2} diambil dari JIS G 3192.')
+  if (entry.std === 'IDN' && (entry.type === 'WH' || entry.type === 'CT')) notes.push('Katalog pabrik Indonesia memakai dimensi JIS G 3192 dengan radius fillet edisi lama, sehingga A, I_{x} dan S_{x} sedikit lebih besar dari tabel JIS sekarang.')
   if (!entry.common) notes.push('Bertanda * di JIS G 3192: bukan ukuran umum (ketersediaan perlu dicek).')
   return { entry, shape, dims, props, geom, notes }
 }

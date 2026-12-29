@@ -20,7 +20,7 @@ describe('tabel profil baja — data', () => {
       return Object.fromEntries(t.types.map((k) => [k, t.rows(k).length]))
     }
     expect(await count('JIS')).toEqual({ WH: 53, I: 20, UNP: 16, L: 53, CT: 53, CNP: 37, LC: 31, Z: 2, SHS: 53, RHS: 59, PIPE: 128 })
-    expect(await count('IDN')).toEqual({ WH: 24 })
+    expect(await count('IDN')).toEqual({ WH: 28, UNP: 16, L: 44, CT: 26, CNP: 11, LC: 37, SHS: 39, RHS: 38 })
     expect(await count('AISC')).toEqual({ WH: 305, I: 28, UNP: 72, L: 137, SHS: 107, RHS: 281, PIPE: 179 })
     expect(await count('GB')).toEqual({ WH: 807, I: 45, UNP: 41, L: 186, CT: 80, SHS: 121, RHS: 170, PIPE: 82 })
     expect(await count('AS')).toEqual({ WH: 41, UNP: 10, L: 65, SHS: 90, RHS: 89, PIPE: 73 })
@@ -125,6 +125,31 @@ describe('tabel profil baja — lembar properti', () => {
     const c = prop(await find('EN', 'UNP', 'UPN 200'), 'Cy')!
     expect(c.from).toBe('geometri')
     expect(c.value / 2.01).toBeCloseTo(1, 1)
+  })
+
+  it('Gunung Garuda: bentuk dari katalog (siku, U-Channel, kanal canai dingin, hollow, T-Beam) dan salah cetaknya', async () => {
+    expect(prop(await find('IDN', 'WH', 'WF 588x300x12x20'), 'Ix')).toMatchObject({ value: 118000, from: 'tabel' })
+    expect(prop(await find('IDN', 'UNP', 'UNP 200x80x7.5x11'), 'Ix')).toMatchObject({ value: 1950, from: 'tabel' })
+    expect(prop(await find('IDN', 'L', 'L 50x50x5'), 'A')).toMatchObject({ value: 4.802, from: 'tabel' })
+    // salah cetak katalog: Z siku 75x75x9 tercetak 21,1 (JIS 12,1)
+    const z = prop(await find('IDN', 'L', 'L 75x75x9'), 'Sx')!
+    expect(z).toMatchObject({ from: 'koreksi', printed: 21.1 })
+    expect(z.value / 12.1).toBeCloseTo(1, 2)
+    // baris 40x40x4 di katalog mengulang 40x40x3: seluruhnya dari geometri
+    const a = prop(await find('IDN', 'L', 'L 40x40x4'), 'A')!
+    expect(a.from).toBe('geometri')
+    expect(a.value).toBeGreaterThan(2.9)
+    // hollow tebal: radius sudut 3t → luas tabel cocok (150x150x12: 60,05 cm²)
+    const s = await find('IDN', 'SHS', 'SHS 150x150x12')
+    expect(s.dims.ro).toBe(36)
+    expect(prop(s, 'A')).toMatchObject({ value: 60.05, from: 'tabel' })
+    expect(prop(s, 'Zx')).toMatchObject({ value: 297.62, from: 'tabel' })
+    expect(prop(await find('IDN', 'RHS', 'RHS 300x200x8'), 'A')).toMatchObject({ from: 'koreksi', printed: 75.64 })
+    // T-Beam = belahan WF (T 150x150 katalog: A 23,39 cm², Ix 463 cm⁴)
+    const t = await find('IDN', 'CT', 'CT 150x150x6.5x9')
+    expect(t.computed).toBe(true)
+    expect(prop(t, 'A')!.value / 23.39).toBeCloseTo(1, 2)
+    expect(prop(t, 'Ix')!.value / 463).toBeCloseTo(1, 1)
   })
 
   it('GB: salah cetak I25b Iy diganti geometri (≈ I24b 297), nilai cetak 309 disimpan', async () => {

@@ -145,7 +145,7 @@ function TableFilters({ input, setInput }: { input: SteelTableInput; setInput: (
     <>
       <SelectField label="Standar" value={input.std} options={STANDARDS.map((s) => ({ value: s.key, label: s.label }))} onChange={(std) => setInput({ std })} hint={STANDARDS.find((s) => s.key === input.std)?.full} />
       <SelectField label="Bentuk" value={type} options={types.map((t) => ({ value: t, label: shapeLabel(t, input.std) }))} onChange={(t) => setInput({ type: t })} />
-      {input.std === 'IDN' && <p className="muted card-note">Katalog ini hanya memuat WF dan H-Beam. UNP, siku, CNP, hollow dan pipa produksi lokal mengikuti dimensi JIS — pilih standar JIS.</p>}
+      {input.std === 'IDN' && <p className="muted card-note">Dari katalog PT Gunung Garuda. Siku tidak sama kaki, I-Beam dan pipa tidak ada di katalog ini — pilih standar JIS.</p>}
     </>
   )
 }
