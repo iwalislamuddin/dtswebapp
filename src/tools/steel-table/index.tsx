@@ -164,11 +164,11 @@ const propCol = (col: Col, label: string): ListCol => ({ key: col, label, get: (
 
 /**
  * Kolom daftar: properti utama; didahului dimensi pokok bila nama profilnya tidak memuat dimensi (W14X90, 310UB46.2,
- * I20a, [20a) — nama JIS / katalog Indonesia / H GB sudah H×B×tw×tf.
+ * IPE 300, 457x191x67 UB, I20a, [20a) — nama JIS / katalog Indonesia / H GB sudah H×B×tw×tf.
  */
 function listCols(std: StdKey, type: ShapeType): ListCol[] {
   const webbed = type === 'WH' || type === 'I' || type === 'UNP'
-  const coded = std === 'AISC' || std === 'AS' || (std === 'GB' && type !== 'WH')
+  const coded = std === 'AISC' || std === 'AS' || std === 'EN' || std === 'BS' || (std === 'GB' && type !== 'WH')
   const dims = webbed && coded ? [dimCol('H', 'H'), dimCol('B', 'B'), dimCol('tw', 'tw'), dimCol('tf', 'tf')] : []
   return [...dims, propCol('W', 'W'), propCol('A', 'A'), propCol('Ix', 'Ix'), propCol('Iy', 'Iy'), propCol('ix', 'rx'), propCol('iy', 'ry'), propCol('Sx', 'Sx'), propCol('Sy', 'Sy')]
 }

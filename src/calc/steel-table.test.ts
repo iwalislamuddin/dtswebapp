@@ -24,6 +24,8 @@ describe('tabel profil baja — data', () => {
     expect(await count('AISC')).toEqual({ WH: 305, I: 28, UNP: 72, L: 137, SHS: 107, RHS: 281, PIPE: 179 })
     expect(await count('GB')).toEqual({ WH: 807, I: 45, UNP: 41, L: 186, CT: 80, SHS: 121, RHS: 170, PIPE: 82 })
     expect(await count('AS')).toEqual({ WH: 41, UNP: 10, L: 65, SHS: 90, RHS: 89, PIPE: 73 })
+    expect(await count('EN')).toEqual({ WH: 287, I: 21, UNP: 39, L: 291, SHS: 106, RHS: 112, PIPE: 215 })
+    expect(await count('BS')).toEqual({ WH: 149, I: 12, UNP: 16, L: 81, SHS: 170, RHS: 128, PIPE: 165 })
   })
 
   it('profil bawaan = baris JIS G 3192 表15', () => {
@@ -55,7 +57,7 @@ describe('tabel profil baja — data', () => {
         }
       }
     }
-    expect(n).toBeGreaterThan(3200)
+    expect(n).toBeGreaterThan(5000)
   })
 })
 
@@ -102,6 +104,27 @@ describe('tabel profil baja — lembar properti', () => {
     const l = Object.fromEntries(sectionSheet(await find('AS', 'L', '100x100x10EA')).props.map((p) => [p.col, p]))
     expect(l.iv.from).toBe('tabel')
     expect(l.tan.value).toBe(1)
+  })
+
+  it('EN IPE 300 & BS 457x191x67 UB: A, I, J, Z dari database (katalog: Wel 557 / 1300); salah cetak IPE 80 Iy dikoreksi', async () => {
+    const s = Object.fromEntries(sectionSheet(await find('EN', 'WH', 'IPE 300')).props.map((p) => [p.col, p]))
+    expect(s.A).toMatchObject({ value: 53.8, from: 'tabel' })
+    expect(s.Zx).toMatchObject({ value: 628, from: 'tabel' })
+    expect(s.Sx.from).toBe('geometri')
+    expect(s.Sx.value / 557).toBeCloseTo(1, 2)
+    expect(s.ix.value / 12.5).toBeCloseTo(1, 2)
+    const b = Object.fromEntries(sectionSheet(await find('BS', 'WH', '457x191x67 UB')).props.map((p) => [p.col, p]))
+    expect(b.Ix.value).toBe(29400)
+    expect(b.Sx.value / 1300).toBeCloseTo(1, 2)
+    const p = prop(await find('EN', 'WH', 'IPE 80'), 'Iy')!
+    expect(p).toMatchObject({ from: 'koreksi', printed: 9 })
+    expect(p.value / 8.49).toBeCloseTo(1, 1)
+    // baris database rusak: L 75 x 50 x 10 A 16,6 → geometri 11,6 (katalog EN 10056-1)
+    expect(prop(await find('EN', 'L', 'L 75 x 50 x 10'), 'A')).toMatchObject({ value: 11.6, from: 'koreksi', printed: 16.6 })
+    // kanal Eropa: x̄ tidak ada di database → dari geometri (UPN 200: katalog 2,01 cm)
+    const c = prop(await find('EN', 'UNP', 'UPN 200'), 'Cy')!
+    expect(c.from).toBe('geometri')
+    expect(c.value / 2.01).toBeCloseTo(1, 1)
   })
 
   it('GB: salah cetak I25b Iy diganti geometri (≈ I24b 297), nilai cetak 309 disimpan', async () => {

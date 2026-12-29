@@ -1,11 +1,11 @@
-// Tabel Profil Baja — pustaka profil JIS, katalog Indonesia (Gunung Garuda), AISC, GB dan AS/NZS + profil custom.
+// Tabel Profil Baja — pustaka profil JIS, katalog Indonesia (Gunung Garuda), AISC, GB, AS/NZS, EN dan BS + profil custom.
 //
 // Data: shared/steel-tables/*.json, salinan apa adanya dari EDFS Matrix (frontend/src/model/steel/*.json; cara
 // pengambilan & verifikasi angka: docs/SECTIONS.md di repo Matrix). Angka = nilai CETAK tabel standar/katalog, hanya
 // satuannya diseragamkan: dimensi mm · A cm² · W kg/m · I, J cm⁴ · modulus cm³ · i, C cm.
 // Yang dikerjakan di sini (sama dengan library.ts Matrix):
-//   - kolom yang tidak dimiliki sumber diisi dari geometri baris itu (`derived`): AISC tanpa i & modulus elastis,
-//     siku AISC, pipa AISC; J dan modulus plastis tabel JIS/GB;
+//   - kolom yang tidak dimiliki sumber diisi dari geometri baris itu (`derived`): AISC / EN / BS (dari database
+//     program struktur) tanpa i & modulus elastis, siku dan pipanya; J dan modulus plastis tabel JIS/GB;
 //   - salah cetak tabel sumber diganti nilai geometri (`corrected`, nilai cetak disimpan di `printed`);
 //   - T potongan JIS (CT) dihitung dari profil H JIS yang dibelah dua.
 // Notasi modulus mengikuti SNI 1729 / AISC: S = elastis, Z = plastis (tabel JIS/GB menulis modulus elastis sebagai Z).
@@ -13,7 +13,7 @@
 
 import { checkDims, dimDefault, shapeProps, SHAPE_DIMS, type Shape, type ShapeProps, type ShapeType } from './shared/steel-shapes'
 
-export type StdKey = 'JIS' | 'IDN' | 'AISC' | 'GB' | 'AS'
+export type StdKey = 'JIS' | 'IDN' | 'AISC' | 'GB' | 'AS' | 'EN' | 'BS'
 /** Asal sebuah profil: tabel standar atau isian pengguna. */
 export type EntryStd = StdKey | 'CUSTOM'
 
@@ -23,6 +23,8 @@ export const STANDARDS: { key: StdKey; label: string; full: string }[] = [
   { key: 'AISC', label: 'AISC (Amerika)', full: 'AISC Shapes Database v15 (nilai metrik)' },
   { key: 'GB', label: 'GB (Tiongkok)', full: 'GB/T 706-2016, GB/T 11263-2024, GB/T 6728-2017' },
   { key: 'AS', label: 'AS/NZS (Australia)', full: 'AS/NZS 3679.1 & AS/NZS 1163' },
+  { key: 'EN', label: 'EN (Eropa)', full: 'Profil Eropa: IPE, HE, HD, HL, HP, IPN, UPN, UPE, UAP, siku, EN 10210' },
+  { key: 'BS', label: 'BS (Inggris)', full: 'Profil Inggris: UB, UC, UBP, Joist, PFC, siku, EN 10210' },
 ]
 
 export const stdLabel = (std: EntryStd): string => (std === 'CUSTOM' ? 'Custom' : (STANDARDS.find((s) => s.key === std)?.label ?? std))
@@ -51,6 +53,8 @@ const SHAPE_LOCAL: Partial<Record<StdKey, Partial<Record<ShapeType, string>>>> =
   AISC: { WH: 'W, HP', I: 'S', UNP: 'C, MC', L: 'L', SHS: 'HSS', RHS: 'HSS', PIPE: 'HSS bulat, Pipe' },
   GB: { WH: 'H, HK', I: '工字钢', UNP: '槽钢', L: '角钢', CT: 'T', SHS: 'F', RHS: 'J', PIPE: 'Y' },
   AS: { WH: 'UB, UC', UNP: 'PFC', L: 'EA, UA', PIPE: 'CHS' },
+  EN: { WH: 'IPE, HE, HD, HL, HP', I: 'IPN', UNP: 'UPN, UPE, UAP', PIPE: 'CHS' },
+  BS: { WH: 'UB, UC, UBP', I: 'Joist', UNP: 'PFC', L: 'EA, UA', PIPE: 'CHS' },
 }
 
 export const shapeLabel = (type: ShapeType, std?: StdKey): string => {
@@ -122,7 +126,27 @@ const GB_CORRECTED: Record<string, string[]> = {
 /** Katalog Indonesia: WF 500x200 iy tercetak 4,43 padahal √(Iy/A) = √(2140/114,2) = 4,33. */
 const IDN_CORRECTED: Record<string, string[]> = { 'WF 500x200x10x16': ['iy'] }
 
-/** Kolom yang tidak dimiliki database AISC sumber (A, I, J, modulus plastis, x̄ kanal, r_z siku saja). */
+/**
+ * Nilai database EN / BS yang bertentangan dengan dimensi barisnya sendiri (pembulatan atau salah cetak database;
+ * dicek terhadap ukuran tetangga dan katalog) — diganti geometri. IPE 80 Iy 9 (katalog 8,49); L 60 x 30 x 3 iv 1,06
+ * (nilai 60 x 40; geometri 0,65); 45x45x5 EA A 3,90 (di bawah t (a + b − t)); 30x30x3.2 SHS Zp 2,67 (geometri 3,31).
+ */
+const DB_CORRECTED: Record<string, string[]> = {
+  'IPE 80': ['Iy', 'Zpy'], 'IPE 120': ['Zpy'], 'IPE A 140': ['Zpy'], '127x76x16 Joist': ['Iy'],
+  'L 60 x 30 x 3': ['iv'], 'L 75 x 50 x 10': ['A', 'W', 'iv'], '45x45x5 EA': ['A', 'W'], '65x60x7 UA': ['iv'],
+  '30x30x3.2 SHS': ['Zpx', 'Zpy'],
+}
+
+/**
+ * Dimensi database yang rusak. L 75 x 50 x 10: A tercetak 16,6 (t (a + b − t) = 11,5; katalog 11,6), sehingga radius
+ * akar hasil cocokan luas di data sumber 48,75 mm — dipakai radius ukuran tetangganya (L 75 x 50 x 5…8: 4,83).
+ */
+const DB_DIMS: Record<string, Record<string, number>> = { 'L 75 x 50 x 10': { r1: 4.83 } }
+
+/** Standar yang datanya dari database profil program struktur: kolomnya sama (A, I, J, modulus plastis, x̄ kanal, r_v siku). */
+const FROM_DATABASE = new Set<StdKey>(['AISC', 'EN', 'BS'])
+
+/** Kolom yang tidak dimiliki database sumber AISC / EN / BS. */
 const AISC_DERIVED: Partial<Record<ShapeType, Col[]>> = {
   WH: ['ix', 'iy', 'Sx', 'Sy'],
   I: ['ix', 'iy', 'Sx', 'Sy'],
@@ -194,6 +218,7 @@ export function normalize(std: StdKey, type: ShapeType, raw: RawRow): LibEntry {
     if (SHAPE_DIMS[type].some(([key]) => key === k)) dims[k] = val
     else if (RAW_COL[k]) v[RAW_COL[k]] = val
   }
+  if (std === 'EN' || std === 'BS') Object.assign(dims, DB_DIMS[String(raw.name)])
   const shape = { type, ...dims } as unknown as Shape
   for (const key of ['slope', 'ro']) {
     const def = dimDefault(shape, key)
@@ -207,10 +232,12 @@ export function normalize(std: StdKey, type: ShapeType, raw: RawRow): LibEntry {
     src: String(raw.src ?? ''), dims, v, derived: [], corrected: [], printed: {}, computed: false,
   }
 
-  const fix = (std === 'GB' ? GB_CORRECTED[e.name] : std === 'IDN' ? IDN_CORRECTED[e.name] : undefined)?.map((c) => RAW_COL[c])
-  const derive = std === 'AISC' ? (AISC_DERIVED[type] ?? []) : []
+  const fixes = std === 'GB' ? GB_CORRECTED : std === 'IDN' ? IDN_CORRECTED : std === 'EN' || std === 'BS' ? DB_CORRECTED : undefined
+  const fix = fixes?.[e.name]?.map((c) => RAW_COL[c])
+  const derive = FROM_DATABASE.has(std) ? (AISC_DERIVED[type] ?? []) : []
   if (fix?.length || derive.length) {
-    const g = shapeProps(entryShape(e), { plastic: false })
+    // modulus plastis (bagian termahal) hanya dihitung bila memang termasuk kolom yang dikoreksi
+    const g = shapeProps(entryShape(e), { plastic: !!fix?.some((c) => c === 'Zx' || c === 'Zy') })
     for (const c of fix ?? []) {
       if (v[c] !== undefined) e.printed[c] = v[c]
       v[c] = sig(geomValue(type, dims, g, c))
@@ -265,6 +292,8 @@ const LOADERS: Record<StdKey, () => Promise<unknown>> = {
   AISC: () => import('./shared/steel-tables/aisc.json').then((m) => m.default),
   GB: () => import('./shared/steel-tables/gb.json').then((m) => m.default),
   AS: () => import('./shared/steel-tables/as.json').then((m) => m.default),
+  EN: () => import('./shared/steel-tables/en.json').then((m) => m.default),
+  BS: () => import('./shared/steel-tables/bs.json').then((m) => m.default),
 }
 
 /** Susun tabel satu standar dari isi JSON-nya. */
@@ -409,6 +438,7 @@ export function sectionSheet(entry: LibEntry): SectionSheet {
   if (props.some((p) => p.col === 'J' && p.from === 'geometri'))
     notes.push(entry.type === 'SHS' || entry.type === 'RHS' || entry.type === 'PIPE' ? 'J tabung: rumus Bredt (pipa: eksak).' : 'J profil terbuka: pendekatan dinding tipis Σ b·t^{3}/3 (tanpa kontribusi fillet).')
   if (entry.std === 'AISC') notes.push('Dimensi AISC dikonversi dari inci (× 25,4). HSS dan Pipe memakai tebal desain 0,93 × tebal nominal.')
+  if (entry.std === 'EN' || entry.std === 'BS') notes.push('Database sumber tidak menyimpan radius: radius fillet dan radius sudut tabung dicocokkan dari luas tabel.')
   if (entry.std === 'IDN') notes.push('Katalog pabrik Indonesia memakai dimensi JIS G 3192 dengan radius fillet edisi lama, sehingga A, I_{x} dan S_{x} sedikit lebih besar dari tabel JIS sekarang.')
   if (!entry.common) notes.push('Bertanda * di JIS G 3192: bukan ukuran umum (ketersediaan perlu dicek).')
   return { entry, shape, dims, props, geom, notes }

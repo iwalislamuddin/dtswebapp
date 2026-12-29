@@ -38,6 +38,8 @@ export default {
   "AISC (Amerika)": "AISC (USA)",
   "GB (Tiongkok)": "GB (China)",
   "AS/NZS (Australia)": "AS/NZS (Australia)",
+  "EN (Eropa)": "EN (Europe)",
+  "BS (Inggris)": "BS (UK)",
   // dimensi
   "Tinggi": "Depth",
   "Lebar sayap": "Flange width",
@@ -88,6 +90,7 @@ export default {
   "J tabung: rumus Bredt (pipa: eksak).": "Tube J: Bredt's formula (pipe: exact).",
   "J profil terbuka: pendekatan dinding tipis Σ b·t^{3}/3 (tanpa kontribusi fillet).": "Open-section J: thin-walled approximation Σ b·t^{3}/3 (fillets not included).",
   "Dimensi AISC dikonversi dari inci (× 25,4). HSS dan Pipe memakai tebal desain 0,93 × tebal nominal.": "AISC dimensions are converted from inches (× 25.4). HSS and Pipe use the design thickness 0.93 × nominal.",
+  "Database sumber tidak menyimpan radius: radius fillet dan radius sudut tabung dicocokkan dari luas tabel.": "The source database does not store radii: the fillet radius and the tube corner radius are fitted from the tabulated area.",
   "Katalog pabrik Indonesia memakai dimensi JIS G 3192 dengan radius fillet edisi lama, sehingga A, I_{x} dan S_{x} sedikit lebih besar dari tabel JIS sekarang.": "Indonesian mill catalogues use JIS G 3192 dimensions with the fillet radii of the older edition, so A, I_{x} and S_{x} are slightly larger than in the current JIS table.",
   "Bertanda * di JIS G 3192: bukan ukuran umum (ketersediaan perlu dicek).": "Marked * in JIS G 3192: not a general-purpose size (check availability).",
   "Nilai tabel disalin dari tabel standar/katalog sumber dengan satuan yang diseragamkan; untuk keperluan kontrak, cocokkan dengan dokumen resmi atau sertifikat pabrik.": "Table values are copied from the source standard/catalogue tables with unified units; for contractual use, check them against the official document or the mill certificate.",

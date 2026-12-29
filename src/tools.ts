@@ -211,8 +211,8 @@ export const TOOLS: ToolEntry[] = [
     status: "active",
     ported: true,
     seo: {
-      title: "Tabel Profil Baja Lengkap — JIS, Gunung Garuda, AISC, GB & AS/NZS (WF, H-Beam, UNP, Siku, CNP, Hollow, Pipa)",
-      desc: "Tabel profil baja online: WF/H-Beam, I-Beam, UNP, siku, CNP, hollow SHS/RHS dan pipa dari JIS G 3192, katalog Gunung Garuda, AISC, GB (Tiongkok) dan AS/NZS (Australia). Cari ukuran, lihat dimensi, berat, luas, momen inersia, jari-jari girasi, modulus elastis & plastis, konstanta torsi, plus gambar penampang. Tersedia template profil custom: isi dimensi, properti dihitung otomatis.",
+      title: "Tabel Profil Baja Lengkap — JIS, Gunung Garuda, AISC, EN, BS, GB & AS/NZS (WF, H-Beam, IPE, HEA/HEB, UNP, Siku, CNP, Hollow, Pipa)",
+      desc: "Tabel profil baja online: WF/H-Beam, I-Beam, UNP, siku, CNP, hollow SHS/RHS dan pipa dari JIS G 3192, katalog Gunung Garuda, AISC, EN (Eropa: IPE, HEA, HEB, UPN), BS (Inggris: UB, UC, PFC), GB (Tiongkok) dan AS/NZS (Australia). Cari ukuran, lihat dimensi, berat, luas, momen inersia, jari-jari girasi, modulus elastis & plastis, konstanta torsi, plus gambar penampang. Tersedia template profil custom: isi dimensi, properti dihitung otomatis.",
     },
   },
   {

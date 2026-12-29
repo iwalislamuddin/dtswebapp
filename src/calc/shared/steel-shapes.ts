@@ -399,9 +399,10 @@ export function checkDims(s: Shape): string | null {
     case 'L':
       return s.t + s.r1 + s.r2 >= Math.min(s.a, s.b) ? 't/radius terlalu besar untuk kaki A, B' : null
     case 'SHS':
-      return 5 * s.t >= s.B ? 't terlalu besar: perlu B > 5t' : null
+      return 2 * s.t >= s.B ? 't terlalu besar: perlu B > 2t' : null
     case 'RHS':
-      return 5 * s.t >= Math.min(s.B, s.H) ? 't terlalu besar: perlu B, H > 5t' : null
+      // tabung tebal canai panas ada di tabel (EN 10210 RHS 80 x 40 x 8): cukup rongga dalamnya masih ada
+      return 2 * s.t >= Math.min(s.B, s.H) ? 't terlalu besar: perlu B, H > 2t' : null
     case 'PIPE':
       return 2 * s.t >= s.D ? 't terlalu besar: perlu D > 2t' : null
   }

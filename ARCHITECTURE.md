@@ -61,7 +61,7 @@ TypeScript dipecah: `tsconfig.calc.json` (src/calc tanpa lib DOM — menjaga kem
 | `concrete.ts` | β1, ρ min/susut, Rn→ρ, Vc, pons, desain pelat per meter, Icr/Ie | 11 tool beton & struktur bawah |
 | `retaining.ts` | tekanan tanah, stabilitas guling/geser/tekanan dasar | dinding batu kali & beton |
 | `steel-profiles.ts`, `steel.ts` | library profil baja, E & mutu baja | tool baja, portal, gable |
-| `steel-shapes.ts`, `steel-tables/*.json` | geometri penampang (kontur poligon → properti) dan tabel profil JIS / katalog Indonesia / AISC / GB / AS-NZS — salinan data EDFS Matrix, dimuat malas per standar oleh `steel-table.ts` | Tabel Profil Baja (calon sumber tool baja lain — TODO "Perbaikan isi tool") |
+| `steel-shapes.ts`, `steel-tables/*.json` | geometri penampang (kontur poligon → properti) dan tabel profil JIS / katalog Indonesia / AISC / GB / AS-NZS / EN / BS — salinan data EDFS Matrix, dimuat malas per standar oleh `steel-table.ts` | Tabel Profil Baja (calon sumber tool baja lain — TODO "Perbaikan isi tool") |
 | `frame2d.ts` | matrix stiffness rangka bidang, FEF, diagram N/V/M | portal, gable, tangga beton |
 | `hydraulics.ts`, `num.ts`, `format.ts` | gravitasi; parse angka form; format angka | beberapa tool |
 
