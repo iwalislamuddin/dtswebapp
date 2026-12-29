@@ -158,7 +158,10 @@ terpisah yang memperbarui acuan golden secara sadar.
       Settlement opsional — spesifikasi: [TOOL-REVISIONS.md](TOOL-REVISIONS.md) §1–3
 - [ ] **Library Data** (Premium; tanah, profil lapis, CPT, N-SPT, material; nama + deskripsi, tanpa proyek) —
       [TOOL-REVISIONS.md](TOOL-REVISIONS.md) §4 (keputusan 2026-10-07)
-- [ ] Profil baja: ganti sumber ke tabel JIS EDFS Matrix (perubahan angka sadar) — TOOL-REVISIONS.md §4
+- [ ] Profil baja: ganti sumber ke tabel JIS EDFS Matrix (perubahan angka sadar) — TOOL-REVISIONS.md §4.
+      Datanya sudah ada di repo ini sejak tool Tabel Profil Baja (2026-12-29): `src/calc/shared/steel-tables/*.json`
+      + `src/calc/steel-table.ts` (`loadStandard`, `sectionSheet`); tool baja lain masih memakai `steel-profiles.ts`.
+      Saat data Matrix diperbarui, salin ulang JSON-nya (uji `steel-table.test.ts` mengunci jumlah baris).
 - [ ] ⚠️ **`retaining-stone` / `retaining-concrete`: `qmax` salah bila resultan condong ke heel** (ditemukan 2026-10-14):
       `basePressure` (`shared/retaining.ts`) pada kasus trapesium (|e| ≤ B/6) mengembalikan `qmax` = tekanan di toe
       walau e < 0 — padahal maksimum ada di heel (kasus golden "lereng curam ke heel": qmax 16,7 < qmin 53,6 kPa).

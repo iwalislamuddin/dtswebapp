@@ -10,6 +10,26 @@ di [`docs/release-notes/civil-tools/`](release-notes/civil-tools/).
 
 ---
 
+## Belum dirilis
+
+Belum di-commit / belum diberi nomor versi (`package.json` masih 1.1.1).
+
+**Tool baru**
+- Tabel Profil Baja (kategori Baja, `/steel-table`): tabel rujukan profil dari lima sumber — JIS (G 3192, G 3350,
+  G 3466, G 3444), katalog Gunung Garuda (WF & H-Beam, radius fillet JIS edisi lama), AISC (Shapes Database v15, nilai
+  metrik), GB Tiongkok (GB/T 706, 11263, 6728) dan AS/NZS Australia (3679.1, 1163); ±3.300 ukuran: WF/H-Beam, I-Beam,
+  UNP, siku, CT, CNP, kanal ringan, Z, hollow SHS/RHS, pipa. Cari ukuran, urutkan kolom, pilih baris (panah ↑/↓) untuk
+  melihat gambar penampang sebenarnya (dengan radius) dan lembar properti: A, W, I, r, S (elastis), Z (plastis), J,
+  titik berat, sumbu utama siku. Satuan cm atau mm; tombol Salin untuk menempel ke Excel; tab Detail/PDF = lembar
+  data profil.
+- Nilai tabel = angka cetak standar/katalog (data sama dengan EDFS Matrix). Kolom yang tidak dicetak sumber dihitung
+  dari geometri dan ditandai *; salah cetak tabel sumber yang sudah dikenali diganti nilai geometri dan ditandai †
+  dengan nilai cetaknya.
+- Profil custom: pilih template bentuk (11 bentuk), isi dimensi, properti dihitung dari kontur penampang; profil tabel
+  mana pun bisa dijadikan titik berangkat ("Ubah sebagai custom"); profil custom disimpan di browser.
+
+---
+
 ## v1.1.1 — 2026-12-23
 
 Laporan perhitungan tampil dengan huruf teknik DIN dan rumus yang lebih mudah dibaca.

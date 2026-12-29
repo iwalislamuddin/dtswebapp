@@ -1,0 +1,302 @@
+/* Tabel Profil Baja — daftar ukuran lebar di kiri, penampang & properti di kanan. */
+
+.tl.stt {
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
+  grid-template-rows: minmax(190px, 40%) minmax(0, 1fr);
+}
+
+/* mode tabel: kartu filter tetap, daftar mengisi sisa tinggi dan scroll sendiri */
+.stt-left.stt-fill {
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  padding-right: 0;
+}
+
+.stt-title-sub {
+  margin-left: 8px;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stt-list {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stt-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.stt-search > .ctl {
+  flex: 1;
+  min-width: 0;
+}
+
+.stt-count {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.stt-scroll {
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.stt-scroll:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.stt-msg {
+  margin: 10px;
+}
+
+.stt-scroll table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+
+.stt-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stt-scroll th button {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 3px;
+  width: 100%;
+  padding: 5px 7px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.stt-scroll th button:hover {
+  background: var(--bg-hover);
+}
+
+.stt-unit {
+  font-weight: 400;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.stt-scroll td {
+  padding: 3px 7px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stt-scroll th.stt-name,
+.stt-scroll td.stt-name {
+  position: sticky;
+  left: 0;
+  text-align: left;
+}
+
+.stt-scroll th.stt-name {
+  z-index: 2;
+}
+
+.stt-scroll th.stt-name button {
+  justify-content: flex-start;
+}
+
+.stt-scroll td.stt-name {
+  background: var(--bg);
+  font-weight: 500;
+}
+
+.stt-alias {
+  margin-left: 6px;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.stt-scroll tbody tr {
+  cursor: pointer;
+}
+
+.stt-scroll tbody tr:hover td {
+  background: var(--bg-hover);
+}
+
+.stt-scroll tbody tr.on td {
+  background: var(--bg-active);
+}
+
+.stt-scroll tbody tr.on td.stt-name {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* --- penampang --- */
+
+.stt-axis line {
+  stroke: var(--dg-axis);
+  stroke-width: 1;
+  stroke-dasharray: 7 3 2 3;
+}
+
+.stt-axis text {
+  fill: var(--text-muted);
+  font-style: italic;
+}
+
+.stt-axis circle {
+  fill: var(--dg-load);
+}
+
+/* --- properti --- */
+
+.stt-props {
+  height: 100%;
+  overflow-y: auto;
+  padding: 8px 10px 10px;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.stt-dims {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  font-size: 12px;
+}
+
+.stt-dim {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-panel);
+}
+
+.stt-ptable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.stt-ptable td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.stt-ptable .stt-sym {
+  width: 1%;
+  white-space: nowrap;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.stt-ptable .stt-val {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.stt-ptable td:last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.stt-printed {
+  font-size: 11px;
+  text-decoration: line-through;
+}
+
+.stt-notes {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.stt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --- custom tersimpan --- */
+
+.stt-saved {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.stt-saved li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stt-saved-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.stt-saved-open:hover {
+  background: var(--bg-hover);
+}
+
+@media (max-width: 900px) {
+  .tl.stt {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 260px auto;
+  }
+
+  .stt-left.stt-fill {
+    overflow: visible;
+  }
+
+  .stt-list {
+    max-height: 46vh;
+  }
+
+  .stt-props {
+    height: auto;
+    overflow: visible;
+  }
+}
